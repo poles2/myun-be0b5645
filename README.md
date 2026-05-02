@@ -7,9 +7,12 @@ command helps:
 =================
 apt [sudo] in install
 sudo apt install mc
-mc[open mc]
+mc[open mc][via linux,wsl]
 wsl --install 
 wsl ist : --update
+termux  :
+bash myun.sh[via termux]
+
 =====================================
 if there is no WSL in the device wsl available from win 10 just turn it on in the system functions and
 update wsl install on a not install 
