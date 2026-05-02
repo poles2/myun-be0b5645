@@ -1,4 +1,5 @@
 ==========================
+
 opening via termux ,wsl 
 how open 
 ============
