@@ -11,7 +11,11 @@ mc[open mc]
 wsl --install 
 wsl ist : --update
 =====================================
-if there is no WSL in the device wsl available from win 10 just turn it on in the system functions and update wsl install -d installs distributions such as Ubuntu e.g. 
+if there is no WSL in the device wsl available from win 10 just turn it on in the system functions and
+update wsl install on a not install 
+wsl -d name distro {moment later}
+installs distributions such as Ubuntu e.g.
+install mc  and open  open  file myun.sh done
 =====================================
 install minight commander (command:mc)
 search file on download saving or open file in terminal **
