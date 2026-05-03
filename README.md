@@ -31,4 +31,4 @@ hack and the program,
 like a shield,
 reflects directly back to the hacker 
 =======================================
-#*free of charge ,I accept donations in Revolut and Bitcoin for free*# 
+##free of charge ,I accept donations in Revolut and Bitcoin for free##
