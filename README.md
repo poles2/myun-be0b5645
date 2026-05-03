@@ -1,5 +1,5 @@
+in program in it may be detected by antivirus, has no interface but protects
 ============================================================================================
-
 opening via termux ,wsl 
 how open 
 ============
