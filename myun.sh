@@ -10,7 +10,7 @@ un system overwrite all scanned in theft dangerous*
 un application overwrite scann scanned in theft dangerous*
 un program overwrite all scanned in theft dangerous* 
 un hacked all scanned in theft dangerous*
-scann hide* all for theft all dangerous types thefting*
+overwrite programs ,aplications delete all changes in code unblocking via virus marware risk added of level down of programs  all and systems / ; /root 
 scan dangerous via device type theft:zero-click ,zero day,zero link ,zero all atack type blocked ** bruteforcing blocking  ddos blocking  phising blocking 
 all blocking hack tools**  
 un r.a.t files send and blocked activation ratting in device disconettions attacked device ...blocking connettions connect to victims addreses on server in conect of client connect or clear to remove file viruses .trj files type or backdoors blocking all* 
