@@ -23,4 +23,5 @@ speaker changes and strings all cleaner
 clear all virus es in root 
 disconneted  active hacking  and re send to atacker victim ip
 localizated ip and destruct data of terminal on ip atacker 
-files all types sending scanning via dangerous  scanning  strings all programs all localizations ./system  ;/windows ;/ ; add scanning active atacked write information atacker to victim..done
+files all types sending scanning via dangerous  scanning  strings all programs all localizations ./system  ;/windows ;/ ; add scanning active atacked write information atacker to victim..done.. 
+activaded loop autostart   in run start myun.sh  autorun in startup system done actived
