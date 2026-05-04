@@ -1,8 +1,17 @@
-scann all process ..shutdown process via thef tdangerous all range   ;active  0 process in a not system :.
+scann all process ..shutdown process via thef tdangerous all range   
+active  0 process in a not system :.
 un blocked all * 
 un dialers all*
 un risk malware all* 
 un blocked all * 
+un android data
+un mac data
+decoding all files ....
+decoding changes virus files..
+de changes un interface change
+de compresion ..
+un  blocked all types or payned blocked all
+un windows data
 un dialers all*
 un data overwrite all scanned in theft dangerous*
 un file overwrite all all scanned in theft dangerous*
@@ -10,8 +19,9 @@ un system overwrite all scanned in theft dangerous*
 un application overwrite scann scanned in theft dangerous*
 un program overwrite all scanned in theft dangerous* 
 un hacked all scanned in theft dangerous*
-overwrite programs ,aplications delete all changes in code unblocking via virus marware risk added of level down of programs  all and systems / ; /root 
-scann dangerous via device type theft:zero-click ,zero day,zero link ,zero all atack type blocked ** bruteforcing blocking  ddos blocking  phising blocking 
+overwrite programs ,aplications delete all changes in code unblocking via virus marware risk added
+scann hide* all for theft all dangerous types thefting*
+scan dangerous via device type theft:zero-click ,zero day,zero link ,zero all atack type blocked ** bruteforcing blocking  ddos blocking  phising blocking 
 all blocking hack tools**  
 un r.a.t files send and blocked activation ratting in device disconettions attacked device ...blocking connettions connect to victims addreses on server in conect of client connect or clear to remove file viruses .trj files type or backdoors blocking all* 
 backdoors sending via rat of ohters attack blocked and destructive in device on files rat or all or dangerous files on rat or backdoors detection lictivations auto  deflaut *
@@ -21,7 +31,7 @@ connecttion or attack = block ip time 24 hours
 un risk malware safeguard via programs or apps  on process kill in virus
 un connect all in connection on device
 un hacked delete all strings viruses own ./system
-.boot ./root
+.boot ./root scanned .........esr  blocked attacker via on attack of black-hackers attacked to victim blocked attack and block attacker own esr
 all scanned system or files string cleaner marvisting virusing trojan and spy or keylokers and
 hardware: microphone cleaner strings and changes un
 changes all  in device  camera cleaner strings or changes 
