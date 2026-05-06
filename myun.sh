@@ -12,11 +12,12 @@ decoding all files ....
 decoding changes virus files..
 de changes un interface change
 de compresion ..
-un  blocked all types or payned blocked all
+un  blocked all 
+q0types or payned blocked all
 un windows data
 un dialers all*
 un data overwrite all scanned in theft dangerous*
-un file overwrite all all scanned in theft dangerous*
+un file overwrite all  scanned in theft dangerous*
 un system overwrite all scanned in theft dangerous*
 un application overwrite scann scanned in theft dangerous*
 un program overwrite all scanned in theft dangerous* 
