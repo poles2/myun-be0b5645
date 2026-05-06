@@ -2,6 +2,8 @@ scann all process ..shutdown process via thef tdangerous all range
 active  0 process in a not system :.
 un blocked all * 
 un dialers all*
+block spam all*
+block connection out all*
 un risk malware all* 
 un blocked all * 
 un android data
