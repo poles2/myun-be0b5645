@@ -12,6 +12,14 @@ un mac data*
 un killgsm*
 un hackgsm all*
 un wifikill*
+un spygsm*
+un spygps*
+un spyrat attack..*
+un all attack  rat and blocked*
+un change all /root scann all
+disk scann windows:0 and linux: / all dangerous*
+disk change un .. all and overwrite all....load all partition scann ..
+cleaner viruses 0type-all scann all viruses and spyware or keyloggers un all* and block all*
 block or un attack payned all*
 block wifibruteforce-attack*
 block all attack network*
@@ -44,10 +52,10 @@ un hacked delete all strings viruses own ./system
 .boot ./root scanned .........esr  blocked attacker via on attack of black-hackers attacked to victim blocked attack and block attacker own esr
 all scanned system or files string cleaner marvisting virusing trojan and spy or keylokers and all*
 hardware: microphone cleaner strings and changes un*
-changes all  in device  camera cleaner strings or changes* 
-speaker changes and strings all cleaner* 
-clear all virus es in root *
-disconneted  active hacking  and re send to atacker victim ip*
-localizated ip and destruct data of terminal on ip atacker* 
-files all types sending scanning via dangerous  scanning  strings all programs all localizations ./system  ;/windows ;/ ; add scanning active atacked write information atacker to victim..done
-activaded loop autostart   in run start myun.sh  autorun in startup system done activedactivaded loop autostart   in run start myun.sh  autorun in startup system done actived
+        changes all  in device  camera cleaner strings or changes* 
+        speaker changes and strings all cleaner* 
+        clear all virus es in root *
+        disconneted  active hacking  and re send to atacker victim ip*
+        localizated ip and destruct data of terminal on ip atacker* 
+        files all types sending scanning via dangerous  scanning  strings all programs all localizations ./system  ;/windows ;/ ; add scanning active atacked write information atacker to victim..done
+        activaded loop autostart   in run start myun.sh  autorun in startup system done activedactivaded loop autostart   in run start myun.sh  autorun in startup system done actived
