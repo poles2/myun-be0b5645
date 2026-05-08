@@ -45,11 +45,11 @@ Myun is free of charge. If you find this tool useful, I accept donations via :
 ### Revolut
 ```bash
 
-[do revolut](https://revolut.me/piotr120)
+[do revolut](https://revolut.me/piotr120"do_revolut")
 ```
  ### Bitcoin
 ```
-BTC: [donate btc](https://ncwallet.net/pay/piotr)
+BTC: [btcdonate](https://ncwallet.net/pay/piotr"donate")
 ```
 to support further development.
 
