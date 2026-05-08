@@ -74,7 +74,11 @@ un dialers all*
 scann hide* all
 un hacked all*
 un changes all 
-un myun.sh
+un all 
+un trojans
+un overwrites all**
+un changes all 
+un virus strings all *
 un hacked all*
 un changes all
 un superscripted  
