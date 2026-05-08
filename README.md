@@ -41,7 +41,9 @@ mc
 ```
 
 ## Donations
-Myun is free of charge. If you find this tool useful, I accept donations via ### Revolut
+Myun is free of charge. If you find this tool useful, I accept donations via :
+```
+Revolut
 ```bash
 https://revolut.me/piotr120
 ```
