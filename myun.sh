@@ -12,6 +12,7 @@ un mac data*
 un killgsm*
 un hackgsm all*
 un wifikill*
+block hacknetwork lan bluetooth wlan wsl gsm or subnetworks wsl 172.0.0.0-172.255.255.255 /24 all*
 un spygsm*
 un spygps*
 un spyrat attack..*
