@@ -1,35 +1,45 @@
-in program in it may be detected by antivirus, has no interface but protects
-============================================================================================
-opening via termux ,wsl 
-how open 
-============
-command helps:
-=================
-apt [sudo] in install
-sudo apt install mc
-mc[open mc][via linux,wsl]
-wsl --install 
-wsl ist : --update
-termux  :
-bash myun.sh[via termux]
+# Myun - Anti-Hacker Protection Shield
 
-=====================================
-if there is no WSL in the device wsl available from win 10 just turn it on in the system functions and
-update wsl install on a not install 
-wsl -d name distro {moment later}
-installs distributions such as Ubuntu e.g.
-install mc  and open  open  file myun.sh done
-=====================================
-install minight commander (command:mc)
-search file on download saving or open file in terminal **
-no must admin ,must is wsl /termux /linux 
-thank's piter 
-=======================================
-the victim doesn't have to worry 
-virus attack returns to the attacker you don't 
-hack and the program,
-like a shield,
-reflects directly back to the hacker 
-=======================================
-free of charge ,I accept donations in Revolut and Bitcoin for free
-========================================
+Myun is a lightweight protection script designed to run in the background. It protects your system from various attacks, including malware, RATs, and network intrusions. Note: It may be detected by some antivirus software due to its low-level monitoring, but it is designed to protect.
+
+## Features
+- **Process Protection:** Scans and shuts down dangerous theft-related processes.
+- **Network Security:** Blocks spam, DDoS, phishing, and unauthorized connections.
+- **Hardware Safeguard:** Cleans malicious strings from Microphone, Camera, and Speakers.
+- **Anti-RAT:** Detects and blocks Remote Access Trojans and backdoors.
+- **Counter-Measures:** Reflects attacks back to the attacker's source IP.
+
+## Installation & Usage
+
+### Windows (via WSL)
+1. Ensure WSL is enabled in your Windows features.
+2. Update WSL:
+   ```bash
+   wsl --update
+   ```
+3. Install a Linux distribution (e.g., Ubuntu):
+   ```bash
+   wsl --install
+   ```
+4. Run the script:
+   ```bash
+   bash myun.sh
+   ```
+
+### Android (via Termux)
+1. Install Termux from F-Droid or Play Store.
+2. Open Termux and run:
+   ```bash
+   bash myun.sh
+   ```
+
+### Navigation (Optional)
+You can use Midnight Commander (`mc`) to navigate and edit files:
+```bash
+sudo apt install mc
+mc
+```
+
+---
+*Created by Piter*
+"Like a shield, reflecting attacks directly back to the hacker."
