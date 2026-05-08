@@ -47,7 +47,7 @@ Myun is free of charge. If you find this tool useful, I accept donations via :
 revtag
 ```
  ### Bitcoin
-```zsh
+```btc address
 BTC: 1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
 ```
 to support further development.
