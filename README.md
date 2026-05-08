@@ -41,7 +41,16 @@ mc
 ```
 
 ## Donations
-Myun is free of charge. If you find this tool useful, I accept donations via Revolut and Bitcoin to support further development.
+Myun is free of charge. If you find this tool useful, I accept donations via Revolut
+```bash
+revtag:@piotr120
+```
+ Bitcoin
+```
+###BTC###: https://ncwallet.net/pay/piotr
+```
+to support further development.
+
 
 ---
 *Created by Piter*
