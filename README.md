@@ -47,7 +47,7 @@ Myun is free of charge. If you find this tool useful, I accept donations via :
 revtag
 ```
  ### Bitcoin
-```
+```zsh
 BTC: <a href="https://ncwallet.net/pay/piotr">donate btc</a>
 ```
 to support further development.
