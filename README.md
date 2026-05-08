@@ -44,11 +44,12 @@ mc
 Myun is free of charge. If you find this tool useful, I accept donations via :
 ### Revolut
 ```bash
-https://revolut.me/piotr120
+
+[do revolut](https://revolut.me/piotr120)
 ```
  ### Bitcoin
 ```
-BTC: https://ncwallet.net/pay/piotr
+BTC: [donate btc](https://ncwallet.net/pay/piotr)
 ```
 to support further development.
 
