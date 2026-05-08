@@ -48,7 +48,7 @@ revtag
 ```
  ### Bitcoin
 ```zsh
-BTC: <a href="https://ncwallet.net/pay/piotr">donate btc</a>
+BTC: 1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
 ```
 to support further development.
 
