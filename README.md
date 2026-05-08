@@ -40,6 +40,9 @@ sudo apt install mc
 mc
 ```
 
+## Donations
+Myun is free of charge. If you find this tool useful, I accept donations via Revolut and Bitcoin to support further development.
+
 ---
 *Created by Piter*
 "Like a shield, reflecting attacks directly back to the hacker."
