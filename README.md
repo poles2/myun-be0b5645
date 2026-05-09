@@ -4,7 +4,9 @@ Myun is a lightweight protection script designed to run in the background. It pr
 
 ## Features
 - **Process Protection:** Scans and shuts down dangerous theft-related processes.
-- **Deep String Scanning:** Scans all strings on system, root, and disk partitions for infection.
+- **Deep String Scanning:** Scans all strings (received online or on-disk) across system, root, and disk partitions for infection.
+- **Comprehensive Threat Cleaning:** Neutralizes marvisting, virusing, Trojans, Spyware, Keyloggers, and all* other threats.
+- **Global Threat Shield:** Actively blocks and neutralizes all types of digital threats across the entire system.
 - **Network Security:** Blocks spam, DDoS, phishing, and unauthorized massive network attacks.
 - **Port Guard:** Scans and blocks unauthorized hacker connections on all ports.
 - **MAC Attack Blocking:** Prevents MAC address spoofing and hardware-level network attacks.
@@ -15,11 +17,13 @@ Myun is a lightweight protection script designed to run in the background. It pr
 - **Hacker Tool Detection:** Scans for online/offline hacker tools in download lists and system paths.
 - **Hardware & Firmware Security:** Scans and protects SSD, HDD, BIOS, UEFI, and Firmware from malicious code.
 - **Hardware Safeguard:** Cleans malicious strings from Microphone, Camera, and Speakers.
-- **Anti-RAT:** Detects and blocks Remote Access Trojans and backdoors.
+- **Anti-RAT:** Detects and blocks Remote Access Trojans (SpyRAT, etc.) and backdoors.
 - **Attacker Disconnection:** Scans for and automatically disconnects all active attackers.
 - **Anti-Removal Persistence:** Protection is permanent and secured against unauthorized removal.
 - **Hidden Threat Blocking:** Scans for and blocks hidden dangerous processes and files.
-- **Universal Overwrite Protection:** Protects all file types, applications, programs, and games from unauthorized overwriting.
+- **Universal Overwrite Protection:** Protects all file types, applications, programs, and games from unauthorized overwriting, including specific Android data protection and un-overwriting of system files.
+- **Code Change Reversal:** Deletes unauthorized code changes in applications and programs added by viruses or malware.
+- **Virus Change Reversal:** Decodes and undoes unauthorized changes made to system files by viruses.
 - **Vulnerability Patching:** Scans for vulnerable files and automatically applies security fixes.
 - **Active Monitoring & Loop:** Continuously scans for active hacker tools and threats in a real-time loop.
 - **GSM Protection:** Unblocks all GSM types and neutralizes dangerous wireless threats.
