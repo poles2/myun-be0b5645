@@ -27,7 +27,7 @@ Myun is a lightweight protection script designed to run in the background. It pr
 - **Vulnerability Patching:** Scans for vulnerable files and automatically applies security fixes.
 - **Active Monitoring & Loop:** Continuously scans for active hacker tools and threats in a real-time loop.
 - **Visual Dashboard (GUI/TUI):** A built-in graphical terminal interface to monitor system status.
-- **Windows Desktop GUI:** A dedicated Windows application window (`myun_gui.ps1`) for advanced desktop monitoring.
+- **Windows Desktop GUI:** A dedicated Windows application window (`myun gui.ps1`) for advanced desktop monitoring.
 - **GSM Protection:** Unblocks all GSM types and neutralizes dangerous wireless threats.
 - **Premium Threat Neutralization:** Protects against advanced, paid, and premium hacking tools.
 - **Counter-Measures:** Reflects attacks back to the attacker's source IP.
