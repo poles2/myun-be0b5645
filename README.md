@@ -35,7 +35,7 @@ Myun is a lightweight protection script designed to run in the background. It pr
 ## Installation & Usage
 ### Windows use .exe
 ### Windows use .bat
->>>version shell
+>version shell<
 ### Windows (via WSL)
 1. Ensure WSL is enabled in your Windows features.
 2. Update WSL:
