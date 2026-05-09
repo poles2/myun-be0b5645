@@ -33,7 +33,9 @@ Myun is a lightweight protection script designed to run in the background. It pr
 - **Counter-Measures:** Reflects attacks back to the attacker's source IP.
 
 ## Installation & Usage
-
+### Windows use .exe
+### Windows use .bat
+----
 ### Windows (via WSL)
 1. Ensure WSL is enabled in your Windows features.
 2. Update WSL:
