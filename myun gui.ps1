@@ -1,5 +1,5 @@
 ##please copy code and paste to powershell no must admin 
-## redy  program loading  
+## ready  program loading  
 ##Thanks
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
