@@ -34,7 +34,7 @@ Myun is a lightweight protection script designed to run in the background. It pr
 
 ## Installation & Usage
 ### Windows use .exe
-### (*Windows use ps1[gui]
+### (*Windows use ps1[gui]*)
 ### Windows use .bat
 >version shell
 ### Windows (via WSL)
