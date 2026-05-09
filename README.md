@@ -34,7 +34,7 @@ Myun is a lightweight protection script designed to run in the background. It pr
 
 ## Installation & Usage
 ### `Windows use .exe` `TUI`
-### `Windows use.ps1` `GUI` ```[must open powershell no admin to run to `GUI`
+### `Windows use.ps1` `GUI` ```[must open powershell no admin to run to `GUI`]```
 ### `Windows use .bat` `TUI`
 >version shell
 ### Windows (via WSL) ``CLI``
