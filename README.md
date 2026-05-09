@@ -6,7 +6,7 @@ Myun is a lightweight protection script designed to run in the background. It pr
 - **Process Protection:** Scans and shuts down dangerous theft-related processes.
 - **Deep String Scanning:** Scans all strings (received online or on-disk) across system, root, and disk partitions for infection.
 - **Comprehensive Threat Cleaning:** Neutralizes marvisting, virusing, Trojans, Spyware, Keyloggers, and all* other threats.
-- **Global Threat Shield:** Actively blocks and neutralizes all types of digital threats across the entire system.
+- **Global Threat Shield:** Actively blocks and neutralizes ALL attacks across the entire system.
 - **Network Security:** Blocks spam, DDoS, phishing, and unauthorized massive network attacks.
 - **Port Guard:** Scans and blocks unauthorized hacker connections on all ports.
 - **MAC Attack Blocking:** Prevents MAC address spoofing and hardware-level network attacks.
@@ -26,6 +26,8 @@ Myun is a lightweight protection script designed to run in the background. It pr
 - **Virus Change Reversal:** Decodes and undoes unauthorized changes made to system files by viruses.
 - **Vulnerability Patching:** Scans for vulnerable files and automatically applies security fixes.
 - **Active Monitoring & Loop:** Continuously scans for active hacker tools and threats in a real-time loop.
+- **Visual Dashboard (GUI/TUI):** A built-in graphical terminal interface to monitor system status.
+- **Windows Desktop GUI:** A dedicated Windows application window (`myun_gui.ps1`) for advanced desktop monitoring.
 - **GSM Protection:** Unblocks all GSM types and neutralizes dangerous wireless threats.
 - **Premium Threat Neutralization:** Protects against advanced, paid, and premium hacking tools.
 - **Counter-Measures:** Reflects attacks back to the attacker's source IP.
@@ -63,11 +65,11 @@ mc
 
 ## Donations
 Myun is free of charge. If you find this tool useful, I accept donations via 
-### Revolut 
+###Revolut 
 ```
 revtag@piotr120 
 ```
- ### Bitcoin
+ ###Bitcoin
 ```
 1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
 ```
