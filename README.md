@@ -4,9 +4,26 @@ Myun is a lightweight protection script designed to run in the background. It pr
 
 ## Features
 - **Process Protection:** Scans and shuts down dangerous theft-related processes.
-- **Network Security:** Blocks spam, DDoS, phishing, and unauthorized connections.
+- **Deep String Scanning:** Scans all strings on system, root, and disk partitions for infection.
+- **Network Security:** Blocks spam, DDoS, phishing, and unauthorized massive network attacks.
+- **Port Guard:** Scans and blocks unauthorized hacker connections on all ports.
+- **MAC Attack Blocking:** Prevents MAC address spoofing and hardware-level network attacks.
+- **Ad-Blocking:** Built-in protection against malicious ads and trackers.
+- **Network Attack Neutralization:** Unblocks and neutralizes all types of network attacks and device-targeted threats.
+- **Device Protection:** Shields the device from all dangerous hardware and system-level attacks.
+- **Attack Device Blocking:** Identifies and blocks unauthorized hacking tools and attack devices.
+- **Hacker Tool Detection:** Scans for online/offline hacker tools in download lists and system paths.
+- **Hardware & Firmware Security:** Scans and protects SSD, HDD, BIOS, UEFI, and Firmware from malicious code.
 - **Hardware Safeguard:** Cleans malicious strings from Microphone, Camera, and Speakers.
 - **Anti-RAT:** Detects and blocks Remote Access Trojans and backdoors.
+- **Attacker Disconnection:** Scans for and automatically disconnects all active attackers.
+- **Anti-Removal Persistence:** Protection is permanent and secured against unauthorized removal.
+- **Hidden Threat Blocking:** Scans for and blocks hidden dangerous processes and files.
+- **Universal Overwrite Protection:** Protects all file types, applications, programs, and games from unauthorized overwriting.
+- **Vulnerability Patching:** Scans for vulnerable files and automatically applies security fixes.
+- **Active Monitoring & Loop:** Continuously scans for active hacker tools and threats in a real-time loop.
+- **GSM Protection:** Unblocks all GSM types and neutralizes dangerous wireless threats.
+- **Premium Threat Neutralization:** Protects against advanced, paid, and premium hacking tools.
 - **Counter-Measures:** Reflects attacks back to the attacker's source IP.
 
 ## Installation & Usage
@@ -41,18 +58,16 @@ mc
 ```
 
 ## Donations
-Myun is free of charge. If you find this tool useful, I accept donations via :
-### Revolut
+Myun is free of charge. If you find this tool useful, I accept donations via 
+###Revolut 
 ```
-revtag:
-piotr120
+revtag@piotr120 
 ```
- ### Bitcoin
-```btc address
-BTC: 1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
+ ###Bitcoin
+```
+1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
 ```
 to support further development.
-
 
 ---
 *Created by Piter*
