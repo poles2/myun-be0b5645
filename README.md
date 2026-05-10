@@ -85,5 +85,6 @@ revtag@piotr120
 to support further development.
 
 ---
-*Created by Piter*
+<img src="C:\Users\pkija\OneDrive\Pictures\Screenshots\Zrzut ekranu 2026-05-10 172433.png">
+'*Created by Piter*
 "Like a shield, reflecting attacks directly back to the hacker."
