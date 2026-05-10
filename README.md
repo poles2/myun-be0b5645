@@ -1,5 +1,5 @@
 
-![Myun Shield Dashboard](https://github.com/poles2/myun/blob/main/Zrzut%20ekranu%202026-05-10%20172433.png;height:400;wight:400px:600px)
+visit https://github.com/poles2/myun/blob/main/Zrzut%20ekranu%202026-05-10%20172433.png
 # Myun - Anti-Hacker Protection Shield
 Myun is a lightweight protection script designed to run in the background. It protects your system from various attacks, including malware, RATs, and network intrusions. Note: It may be detected by some antivirus software due to its low-level monitoring, but it is designed to protect.
 
