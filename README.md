@@ -80,11 +80,11 @@ revtag@piotr120
 ```
  ### Bitcoin
 ```
-1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t
+1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t      
 ```
 to support further development.
 
 ---
-![Screenshot of a comment on a GitHub issue showing an image, added in the Markdown, of an Octocat smiling and raising a tentacle.](https://myoctocat.com/assets/images/base-octocat.svg
+!("C:\Users\pkija\OneDrive\Pictures\Screenshots\Zrzut ekranu 2026-05-10 172433.png")
 '*Created by Piter*
 "Like a shield, reflecting attacks directly back to the hacker."
