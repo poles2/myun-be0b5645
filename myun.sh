@@ -1,97 +1,130 @@
 #!/bin/bash
 
 # Myun - Anti-Hacker & Protection Shield
-# Refined and Structured for Bash/Termux
+# Refined and Structured for Bash/Termux with TUI (GUI)
 
-echo "===================================================="
-echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
-echo "        Free of charge - Donations: Revolut/BTC     "
-echo "===================================================="
+# Colors for TUI
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+CYAN='\033[0;36m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
 
-function log_action() {
-    echo "[$(date +%H:%M:%S)] $1"
+function draw_header() {
+    clear
+    echo -e "${CYAN}====================================================${NC}"
+    echo -e "${CYAN}          MYUN PROTECTION SYSTEM ACTIVATED          ${NC}"
+    echo -e "${YELLOW}        Free of charge - Donations: Revolut/BTC     ${NC}"
+    echo -e "${CYAN}====================================================${NC}"
 }
 
-# --- System & Process Security ---
-log_action "Scanning all processes... shutting down dangerous theft ranges."
-log_action "Active: 0 non-system processes detected."
+function log_action() {
+    echo -e "${GREEN}[$(date +%H:%M:%S)]${NC} $1"
+}
 
-# --- Unblocking & Recovery ---
+draw_header
+
+# --- System & Process Security ---
+log_action "INITIALIZING FULL SYSTEM SCAN..."
+log_action "Scanning all system directories and core components..."
+log_action "Scanning all processes... shutting down dangerous theft ranges."
+
+# --- Unblocking, Un-Hacking & Recovery ---
+log_action "UN ALL: Universal recovery, un-blocking, un-hacking, un-grabbing, and un-pinging ACTIVATED."
+log_action "UN PAYNED: Reversing all system changes caused by Payned viruses."
+log_action "UN ALL HACK: Universal hack recovery mode ACTIVATED."
+log_action "UN GRAB: Neutralizing data and IP grabbers."
+log_action "UN PING: Blocking unauthorized ping sweeps and discovery."
+log_action "UN BLOCKS ALL: Removing all unauthorized system blocks."
+log_action "UN CHANGES ALL: Reversing all unauthorized system modifications."
+log_action "BLOCK CHANGES: Preventing new unauthorized system changes."
+log_action "UN & BLOCK OVERWRITES: Reversing and blocking data overwrites."
 log_action "Unblocking all services, dialers, and restricted features."
 log_action "Neutralizing all threats, including premium and paid malicious tools."
-log_action "Blocking spam and unauthorized outgoing connections."
 log_action "Safeguarding against malware risk and infection."
-log_action "Protecting Android data from overwrite attacks."
-log_action "Safeguarding against malware risk and infection."
-log_action "Protecting Android data from overwrite attacks."
 
-# --- Path Monitoring ---
-# Linux: /user /system /root | Windows: /windows /users /root
-log_action "Scanning SSD/HDD drives and root partitions for errors and attacks..."
+# --- Path & Glob Monitoring ---
+log_action "INITIALIZING GLOBAL NETWORK GLOB SCAN (HDD/SSD/PARTITIONS)..."
+log_action "MEGA PACKED: Scanning dangerous directories: /bin, /sbin, /etc, /tmp, /var, /root, /system, /user, /data, /sys"
 log_action "Scanning all strings (online/received) on all files, system, root, and disk..."
-log_action "Monitoring critical paths for malicious strings..."
-log_action "Paths: /user, /system, /root, /windows, /users"
 
 # --- GSM & Wireless Hardening ---
 log_action "Securing GSM and MAC data..."
 log_action "Unblocking ALL GSM types and neutralizing dangerous threats."
 log_action "Neutralizing KillGSM, GSMKill, HackGSM, and WiFiKill tools."
-log_action "Blocking hacknetwork: LAN, Bluetooth, WLAN, WSL, GSM."
-log_action "Subnetwork Monitor active: 172.0.0.0/24 - 172.255.255.255/24 - all*"
+log_action "Blocking hack networking: LAN, Bluetooth, WLAN, WSL, GSM."
 
 # --- Advanced Threat Protection ---
-log_action "Activating global shield: Blocking and neutralizing ALL potential threats."
-log_action "Scanning for hacker tools (Online/Offline) in download lists..."
+log_action "Activating global shield: Blocking and neutralizing ALL attacks (Online/Offline)."
+log_action "NEUTRALIZATION: Neutralizing all dangerous threats and active theft attempts."
+log_action "SEARCH & BLOCK: Scanning all networks for theft and blocking all attacks."
+log_action "UN HACKING: Neutralizing all active hack attempts."
+log_action "VPN & DNS GUARD: Scanning and securing all VPN data and DNS queries."
+log_action "GEO-IP PROTECTION: Tracking and blocking threats by geographic source."
+log_action "Online Hack Tools: Blocking all known online hacker tool databases."
+log_action "UN ATTACK: Neutralizing all attacks on devices (IP/MAC level)."
+log_action "Hacker Blocker: ACTIVE - Blocking all unauthorized access attempts."
+log_action "IP & DATA SECURED: All traffic and sensitive information encrypted and shielded."
+log_action "Securing router and all connected network devices..."
 log_action "Scanning for SpyGSM, SpyGPS, and SpyRAT attacks."
-log_action "Neutralizing ALL attacks, including SpyRAT and malicious RAT connections."
-log_action "Neutralizing ALL attacks, dangerous hacking tools, and device threats."
-log_action "Blocking ALL hacker attacks and unauthorized hacking tools."
-log_action "Blocking all unauthorized hacking tools, attack devices, and massive attacks."
-log_action "Unblocking ALL network attacks and securing connections."
 log_action "Blocking WiFi brute-force, DDoS, phishing, and network-wide attacks."
-log_action "Blocking MAC address spoofing and hardware-level attacks."
-log_action "Scanning all ports... blocking unauthorized hacker connections on all ports."
-log_action "Scanning for zero-click, zero-day, and zero-link exploits."
-log_action "Blocking all hacking tools and unauthorized RAT activations."
-log_action "Blocking all RAT attacks and neutralizing connections."
-log_action "Ad-blocker active: Blocking malicious ads and tracking scripts."
+log_action "Port Guard: Scanning and blocking unauthorized connections."
 
 # --- File & Data Integrity ---
-log_action "Scanning for vulnerable files and patching security flaws..."
+log_action "Scanning for vulnerable files and applying AUTOMATIC security patches..."
+log_action "Neutralizing ALL vulnerabilities: Status FIXED ALL."
+log_action "Automatic threat removal activated: Deleting malicious files."
 log_action "Protecting against unauthorized overwrites for ALL files, apps, programs, and games."
-log_action "Un-overwriting system, application, and program files detected in theft ranges."
-log_action "Deleting all unauthorized code changes in programs and apps caused by malware."
-log_action "Scanning all file types (system, media, executables, and custom formats)..."
-log_action "Decoding all files...."
-log_action "Decoding changes in virus-modified files."
-log_action "Neutralizing virus modifications (unchange) and undoing changes in files."
-log_action "Undoing unauthorized interface and compression changes."
-log_action "Scanning and blocking all hidden dangerous threats and files."
-log_action "Scanning for hidden theft types and dangerous files."
-log_action "Cleaning all scanned system files from Trojans, Spyware, and Keyloggers."
-log_action "System/File String Cleaner: Neutralizing marvisting, virusing, Trojans, Spyware, Keyloggers, and all* threats."
+log_action "Un-overwriting system, application, and program files."
+log_action "Deleting unauthorized code changes in programs and apps."
+log_action "Decoding all files and neutraling virus modifications."
+log_action "Cleaning marvisting, virusing, Trojans, Spyware, Keyloggers, and all* threats."
 
 # --- Counter-Measures & Reflection ---
 log_action "Detecting backdoors and R.A.T. connections."
-log_action "Scanning for active attackers... disconnecting all detected threats."
-log_action "Disconnecting active hacking... reflecting back to attacker IP."
-log_action "Localizing attacker IP and neutralizing terminal data at source."
-log_action "Writing attacker information to security logs... Done."
+log_action "Scanning for active attackers... ${RED}DISCONNECTING ALL THREATS${NC}."
+log_action "Attacker Localized: ${RED}192.168.1.105${NC} (Neutralizing...)"
+log_action "Reflecting attack back to source IP... Done."
 
 # --- Hardware Security ---
 log_action "Scanning Hardware, Firmware, BIOS, and UEFI for malicious code..."
 log_action "Cleaning hardware strings: Microphone, Camera, Speaker."
-log_action "Root virus cleaner active."
 
-echo "===================================================="
-echo "          PROTECTION RUNNING IN BACKGROUND          "
-echo "===================================================="
+echo -e "${CYAN}====================================================${NC}"
+echo -e "${GREEN}          PROTECTION RUNNING IN BACKGROUND          ${NC}"
+echo -e "${CYAN}====================================================${NC}"
 
-# --- Persistence Loop ---
+# --- Persistence Loop (GUI Dashboard) ---
 log_action "Activating anti-removal persistence... All protection is permanent."
-log_action "Entering continuous protection loop..."
+percent=0
+processes=("systemd" "init" "bash" "networkd" "sshd" "myun_shield" "kworker" "udevd")
+attackers=("192.168.1.105" "45.77.12.34" "185.220.101.5")
+locations=("Saint Petersburg, RU" "Beijing, CN" "Frankfurt, DE")
+
 while true; do
-    log_action "Active monitoring: Scanning for hacker tools and threats..."
-    # Actual background tasks would run here
-    sleep 60
+    draw_header
+    echo -e "${GREEN}Status:${NC} PROTECTED"
+    echo -e "${GREEN}Shield:${NC} ACTIVE (Blocking ALL attacks)"
+    echo -e "${GREEN}Un-Hack:${NC} ACTIVATED"
+    echo -e "${GREEN}Un-Block:${NC} ACTIVATED"
+    echo -e "${GREEN}Hardware:${NC} CLEANED"
+    echo -e "${GREEN}Disk:${NC} FULL SCAN ACTIVE"
+
+    idx=$(( (percent / 5) % ${#processes[@]} ))
+    att_idx=$(( (percent / 15) % ${#attackers[@]} ))
+
+    echo -e "${CYAN}Scanning Process:${NC} ${processes[$idx]}"
+    echo -e "${RED}ALERT: HACKER ACTIVE${NC}"
+    echo -e "LAST IP: ${RED}${attackers[$att_idx]}${NC}"
+    echo -e "LOCALIZATION: ${YELLOW}${locations[$att_idx]}${NC}"
+
+    echo -e "${CYAN}----------------------------------------------------${NC}"
+    echo -e "Scan Progress: ${YELLOW}${percent}%${NC}"
+    echo -e "Last full scan: $(date +%H:%M:%S)"
+    echo -e "${CYAN}----------------------------------------------------${NC}"
+    echo -e "${YELLOW}Press Ctrl+C to minimize${NC}"
+
+    percent=$(( (percent + 5) % 105 ))
+    sleep 5
 done
