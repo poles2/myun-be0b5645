@@ -85,6 +85,6 @@ revtag@piotr120
 to support further development.
 
 ---
-<img src="C:\Users\pkija\OneDrive\Pictures\Screenshots\Zrzut ekranu 2026-05-10 172433.png">
+![Screenshot of a comment on a GitHub issue showing an image, added in the Markdown, of an Octocat smiling and raising a tentacle.](https://myoctocat.com/assets/images/base-octocat.svg
 '*Created by Piter*
 "Like a shield, reflecting attacks directly back to the hacker."
