@@ -95,7 +95,12 @@ fi
 
 # Function to get translated text
 t() {
-    eval echo "\${$lang[$1]}"
+    local key=$1
+    if [ "$lang" == "PL" ]; then
+        echo "${PL[$key]}"
+    else
+        echo "${EN[$key]}"
+    fi
 }
 
 function draw_header() {
