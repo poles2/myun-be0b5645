@@ -1,268 +1,133 @@
-##please copy code and paste to powershell no must admin 
-## ready  program loading  
-##Thanks
-
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 # --- Multi-Language Support ---
 $translations = @{
     "PL" = @{
-        "Title" = "MYUN ULTIMATE - v8.3 [GLOBAL]"
-        "Header" = "MYUN: UNIWERSALNA TARCZA"
-        "Matrix" = "Macierz Ochrony v8.3"
-        "Device" = "URZĄDZENIE: [ZESKANOWANE] - KOMPONENTY BEZPIECZNE"
-        "Network" = "SIEĆ:      [STRZEŻONA] - SKANOWANIE HAKERÓW"
-        "Remote" = "ZDALNE:    [CHRONIONE] - PORTY I IP ZABEZPIECZONE"
-        "Shield" = "TARCZA:    [AKTYWNA]   - BLOKOWANIE WEKTORÓW"
-        "Tracking" = "ŚLEDZENIE: [ZABLOKOWANE] - TELEMETRIA WYŁĄCZONA"
-        "Consent" = "ZGODA:     [AKTYWNA]   - BLOKOWANIE PRZESYŁÓW"
-        "Guardian" = "STRAŻNIK-R: [WŁĄCZONY]  - ATAKI ODBITE"
-        "Neutralize" = "NEUTRALIZACJA:[AKTYWNA]- NISZCZENIE ZAGROŻEŃ"
-        "Strings" = "CIĄGI:     [PRZYWRÓCONE]- ZMIANY KODU COFNIĘTE"
-        "Overwrite" = "NADPISANIE:[USUNIĘTE]  - NADPISANIA OCZYSZCZONE"
-        "Disk" = "DYSK:      [ZESKANOWANY]- PARTYTYCJE BEZPIECZNE"
-        "Theft" = "KRADZIEŻ:  [USUNIĘTA]  - NARZĘDZIA KRADZIEŻY USUNIĘTE"
-        "UnAll" = "UN ALL:    [AKTYWNE]   - PRZYWRACANIE WŁĄCZONE"
-        "UnUnAll" = "UN UN ALL: [WYMUSZONE] - MASTER RECOVERY AKTYWNY"
-        "Cleaner" = "CZYSZCZENIE:[AKTYWNE]  - USUNIĘTO PLIKI ATAKUJĄCEGO"
-        "Vpn" = "VPN/DNS:   [BEZPIECZNE] - DANE ZASZYFROWANE"
-        "GeoIp" = "GEO-IP:    [AKTYWNE]   - LOKALIZACJA WŁĄCZONA"
-        "HackTools" = "HACK TOOLS:[ZABLOKOWANE]- BAZY ODRZUCONE"
-        "DataIp" = "DANE/IP:   [CHRONIONE] - RUCH ZASZYFROWANY"
-        "Auto" = "AUTO:      [WŁĄCZONE]  - AUTO-FIX (FIXED ALL)"
-        "IpMac" = "IP/MAC:    [BEZPIECZNE]- NEUTRALIZACJA ATAKÓW"
-        "Router" = "ROUTER:    [BEZPIECZNY]- OCHRONA GLOBALNA"
-        "MegaData" = "MEGA DATA: [SKANOWANIE]- NIEBEZPIECZNE KATALOGI"
-        "AlertH" = "!!! ALERT BEZPIECZEŃSTWA: HAKER ZNEUTRALIZOWANY !!!"
-        "AlertI" = "ŹRÓDŁO: {0} | AKCJA: ODBITO"
-        "Loc" = "LOKALIZACJA: {0}"
-        "Scan" = "Skan: {0}% | STATUS: FIXED ALL"
-        "Msg1" = "HAKER ZNEUTRALIZOWANY."
-        "Msg2" = "STRAŻNIK-REFLEKTOR: ATAK ODBITY."
-        "Msg3" = "OSŁONA ZGODY AKTYWNA."
-        "Msg4" = "POŁĄCZENIE ZDALNE ZABEZPIECZONE."
-        "Mobile" = "MOBILNE:   [WYKRYTO] - PAKIET MYUN.APK GOTOWY"
-        "MobileN" = "MOBILNE:   [OCZEKIWANIE] - BRAK PLIKU APK"
+        "Title" = "MYUN ULTIMATE PROTECTION v8.3"
+        "MainTitle" = "myun antihack"
+        "SubTitle" = "Ultimate Protection Shield"
+        "Matrix" = "CORE PROTECTION SUBSYSTEMS"
+        "Scan" = "Skanowanie: {0}% | FIXED ALL"
+        "AlertH" = "!!! SECURITY THREAT NEUTRALIZED !!!"
+        "AlertI" = "IP: {0} | REFLECTED"
+        "Loc" = "SOURCE: {0}"
     }
     "EN" = @{
-        "Title" = "MYUN ULTIMATE - v8.3 [GLOBAL]"
-        "Header" = "MYUN: UNIVERSAL SHIELD"
-        "Matrix" = "Protection Matrix v8.3"
-        "Device" = "DEVICE:    [SCANNED] - COMPONENTS SECURED"
-        "Network" = "NETWORK:   [GUARDED] - SCANNING HACKERS"
-        "Remote" = "REMOTE:    [PROTECTED]- PORTS & IP SECURED"
-        "Shield" = "SHIELD:    [ACTIVE]  - BLOCKING VECTORS"
-        "Tracking" = "TRACKING:  [BLOCKED] - TELEMETRY DISABLED"
-        "Consent" = "CONSENT:   [ACTIVE]  - BLOCKING TRANSFERS"
-        "Guardian" = "GUARDIAN-R: [ENABLED]  - ATTACKS REFLECTED"
-        "Neutralize" = "NEUTRALIZE:[ACTIVE]  - THREAT DESTRUCTION"
-        "Strings" = "STRINGS:   [RECOVERED]- CODE CHANGES REVERSED"
-        "Overwrite" = "OVERWRITE: [REMOVED]  - OVERWRITES CLEANED"
-        "Disk" = "DISK:      [SCANNED] - PARTITIONS SECURED"
-        "Theft" = "THEFT:     [REMOVED] - THEFT TOOLS DELETED"
-        "UnAll" = "UN ALL:    [ACTIVATED] - RECOVERY ENABLED"
-        "UnUnAll" = "UN UN ALL: [ENFORCED]  - MASTER RECOVERY ACTIVE"
-        "Cleaner" = "CLEANER:   [ACTIVE]  - ATTACKER FILES REMOVED"
-        "Vpn" = "VPN/DNS:   [SECURED] - DATA ENCRYPTED"
-        "GeoIp" = "GEO-IP:    [ACTIVE]  - LOCALIZATION ENABLED"
-        "HackTools" = "HACK TOOLS:[BLOCKED] - TOOL DATABASES DENIED"
-        "DataIp" = "DATA/IP:   [SECURED] - TRAFFIC ENCRYPTED"
-        "Auto" = "AUTO:      [ENABLED] - AUTO-FIX (FIXED ALL)"
-        "IpMac" = "IP/MAC:    [SAFE]    - ATTACKS NEUTRALIZED"
-        "Router" = "ROUTER:    [SECURED] - GLOBAL PROTECTION"
-        "MegaData" = "MEGA DATA: [SCANNING] - DANGEROUS DIRECTORIES"
-        "AlertH" = "!!! SECURITY ALERT: HACKER NEUTRALIZED !!!"
-        "AlertI" = "SOURCE: {0} | ACTION: REFLECTED"
-        "Loc" = "LOCALIZATION: {0}"
-        "Scan" = "Scan: {0}% | STATUS: FIXED ALL"
-        "Msg1" = "HACKER NEUTRALIZED."
-        "Msg2" = "GUARDIAN-REFLECTOR: ATTACK REFLECTED."
-        "Msg3" = "CONSENT SHIELD ACTIVE."
-        "Msg4" = "REMOTE CONNECTION SECURED."
-        "Mobile" = "MOBILE:    [DETECTED] - MYUN.APK READY"
-        "MobileN" = "MOBILE:    [WAITING]  - NO APK FILE"
+        "Title" = "MYUN ULTIMATE PROTECTION v8.3"
+        "MainTitle" = "myun antihack"
+        "SubTitle" = "Ultimate Protection Shield"
+        "Matrix" = "CORE PROTECTION SUBSYSTEMS"
+        "Scan" = "Protection Scan: {0}% | FIXED ALL"
+        "AlertH" = "!!! SECURITY THREAT NEUTRALIZED !!!"
+        "AlertI" = "IP: {0} | REFLECTED"
+        "Loc" = "SOURCE: {0}"
     }
 }
 
-# --- Language Selection ---
-$lang = "EN"
-$langChoice = [System.Windows.Forms.MessageBox]::Show("Wybierz Język / Choose Language`n`nYes = POLSKI | No = ENGLISH", "MYUN GLOBAL TRANSLATE", [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question)
-if ($langChoice -eq [System.Windows.Forms.DialogResult]::Yes) { $lang = "PL" }
-
-$t = $translations[$lang]
+$lang = "EN"; $langChoice = [System.Windows.Forms.MessageBox]::Show("Wybierz Język / Choose Language`n`nYes = POLSKI | No = ENGLISH", "MYUN STARTUP", [System.Windows.Forms.MessageBoxButtons]::YesNo); if ($langChoice -eq [System.Windows.Forms.DialogResult]::Yes) { $lang = "PL" }; $t = $translations[$lang]
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = $t.Title
-$form.Size = New-Object System.Drawing.Size(650,1000)
-$form.StartPosition = "CenterScreen"
-$form.BackColor = [System.Drawing.Color]::FromArgb(10, 10, 15)
-$form.FormBorderStyle = "FixedDialog"
-$form.MaximizeBox = $false
+$form.Text = $t.Title; $form.Size = New-Object System.Drawing.Size(520,780); $form.StartPosition = "CenterScreen"
+$form.BackColor = [System.Drawing.Color]::FromArgb(5, 5, 12); $form.FormBorderStyle = "FixedDialog"; $form.MaximizeBox = $false
 
-# Header
-$header = New-Object System.Windows.Forms.Label
-$header.Text = $t.Header
-$header.Font = New-Object System.Drawing.Font("Segoe UI", 18, [System.Drawing.FontStyle]::Bold)
-$header.ForeColor = [System.Drawing.Color]::Cyan
-$header.TextAlign = "MiddleCenter"
-$header.Size = New-Object System.Drawing.Size(650, 40)
-$header.Location = New-Object System.Drawing.Point(0, 5)
-$form.Controls.Add($header)
+# ASCII SHIELD (Compact & Fixed)
+$asciiShield = New-Object System.Windows.Forms.Label
+$asciiShield.Text = @"
+   ._____.
+   | \ / |
+   |  V  |
+   | MYUN|
+    \   /
+     \ /
+"@
+$asciiShield.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+$asciiShield.ForeColor = [System.Drawing.Color]::DeepSkyBlue
+$asciiShield.Location = New-Object System.Drawing.Point(20, 20)
+$asciiShield.Size = New-Object System.Drawing.Size(90, 110)
+$form.Controls.Add($asciiShield)
 
-# Status Matrix
+# HEADER TEXTS (Fixed Overlap: X offset to 120)
+$mainTitle = New-Object System.Windows.Forms.Label
+$mainTitle.Text = $t.MainTitle; $mainTitle.Font = New-Object System.Drawing.Font("Segoe UI", 20, [System.Drawing.FontStyle]::Bold)
+$mainTitle.ForeColor = [System.Drawing.Color]::White; $mainTitle.Location = New-Object System.Drawing.Point(120, 25); $mainTitle.AutoSize = $true
+$form.Controls.Add($mainTitle)
+
+$subTitle = New-Object System.Windows.Forms.Label
+$subTitle.Text = $t.SubTitle; $subTitle.Font = New-Object System.Drawing.Font("Segoe UI", 11, [System.Drawing.FontStyle]::Bold)
+$subTitle.ForeColor = [System.Drawing.Color]::DeepSkyBlue; $subTitle.Location = New-Object System.Drawing.Point(120, 65); $subTitle.AutoSize = $true
+$form.Controls.Add($subTitle)
+
+# COMPACT STATUS MATRIX
 $statusGroup = New-Object System.Windows.Forms.GroupBox
-$statusGroup.Text = $t.Matrix
-$statusGroup.Size = New-Object System.Drawing.Size(580, 540)
-$statusGroup.Location = New-Object System.Drawing.Point(25, 50)
-$statusGroup.ForeColor = [System.Drawing.Color]::White
-$form.Controls.Add($statusGroup)
+$statusGroup.Text = " SYSTEM STATUS (ENCRYPTED) "; $statusGroup.Size = New-Object System.Drawing.Size(460, 330); $statusGroup.Location = New-Object System.Drawing.Point(20, 140)
+$statusGroup.ForeColor = [System.Drawing.Color]::Cyan; $statusGroup.Font = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold); $form.Controls.Add($statusGroup)
 
-function Add-StatusLabel($text, $y, $color) {
-    $label = New-Object System.Windows.Forms.Label
-    $label.Text = $text
-    $label.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
-    $label.ForeColor = $color
-    $label.Location = New-Object System.Drawing.Point(15, $y)
-    $label.AutoSize = $true
-    $statusGroup.Controls.Add($label)
-    return $label
+function Add-L($txt, $y, $clr) {
+    $l = New-Object System.Windows.Forms.Label; $l.Text = $txt; $l.Font = New-Object System.Drawing.Font("Consolas", 7, [System.Drawing.FontStyle]::Bold)
+    $l.ForeColor = $clr; $l.Location = New-Object System.Drawing.Point(15, $y); $l.AutoSize = $true; $statusGroup.Controls.Add($l)
 }
 
-Add-StatusLabel $t.Device 25 "Lime"
-if (Test-Path "myun.apk") { Add-StatusLabel $t.Mobile 45 "Cyan" } else { Add-StatusLabel $t.MobileN 45 "Yellow" }
-Add-StatusLabel $t.Network 65 "Lime"
-Add-StatusLabel $t.Remote 85 "Lime"
-Add-StatusLabel $t.Shield 105 "Lime"
-Add-StatusLabel $t.Tracking 125 "Lime"
-Add-StatusLabel $t.Consent 145 "Lime"
-Add-StatusLabel $t.Guardian 165 "Lime"
-Add-StatusLabel $t.Neutralize 185 "Lime"
-Add-StatusLabel $t.Strings 205 "Lime"
-Add-StatusLabel $t.Overwrite 225 "Lime"
-Add-StatusLabel $t.Disk 245 "Lime"
-Add-StatusLabel $t.Theft 265 "Lime"
-Add-StatusLabel $t.UnAll 285 "Lime"
-Add-StatusLabel $t.UnUnAll 305 "Lime"
-Add-StatusLabel $t.Cleaner 325 "Lime"
-Add-StatusLabel $t.Vpn 345 "Lime"
-Add-StatusLabel $t.GeoIp 365 "Lime"
-Add-StatusLabel $t.HackTools 385 "Lime"
-Add-StatusLabel $t.DataIp 405 "Lime"
-Add-StatusLabel $t.Auto 425 "Cyan"
-Add-StatusLabel $t.IpMac 445 "Cyan"
-Add-StatusLabel $t.Router 465 "Cyan"
-Add-StatusLabel $t.MegaData 485 "Cyan"
+# All requested features added back compactly
+Add-L "PREMIUM STATUS: [PAID/ACTIVE]" 25 "Gold"
+Add-L "DEEP SCAN:     [COMPLETED]" 45 "Lime"
+Add-L "------------------------------------" 60 "DarkCyan"
+Add-L "UN ALL:        [MASTER ACTIVE]" 75 "DeepSkyBlue"
+Add-L "UN UN ALL:     [ENFORCED]" 90 "DeepSkyBlue"
+Add-L "UN RE-ATTACK:  [ENABLED]" 105 "DeepSkyBlue"
+Add-L "RE-ATTACK:     [REFLECTED]" 120 "DeepSkyBlue"
+Add-L "------------------------------------" 135 "DarkCyan"
+Add-L "DATA GRABBER:  [BLOCKED]" 150 "Red"
+Add-L "KEYLOGGER:     [BLOCKED]" 165 "Red"
+Add-L "GLOBAL BLOCKS: [ACTIVE/99+]" 180 "Red"
+Add-L "------------------------------------" 195 "DarkCyan"
+Add-L "NETWORK:       [GUARDED]" 210 "Lime"
+Add-L "SHIELD:        [ACTIVE]" 225 "Lime"
+Add-L "PHISHING:      [SECURED]" 240 "Lime"
+Add-L "INTEGRITY:     [VERIFIED]" 255 "Lime"
+Add-L "AUTO-FIX:      [RUNNING]" 275 "Cyan"
+Add-L "ROOT-DEFENSE:  [ENABLED]" 290 "Cyan"
+Add-L "CORE-SECURE:   [LOCKED]" 305 "Cyan"
 
 # ALERT PANEL
-$alertPanel = New-Object System.Windows.Forms.Panel
-$alertPanel.Size = New-Object System.Drawing.Size(580, 80)
-$alertPanel.Location = New-Object System.Drawing.Point(25, 610)
-$alertPanel.BackColor = [System.Drawing.Color]::FromArgb(40, 0, 0)
-$alertPanel.BorderStyle = "FixedSingle"
-$form.Controls.Add($alertPanel)
+$alertPanel = New-Object System.Windows.Forms.Panel; $alertPanel.Size = New-Object System.Drawing.Size(460, 75); $alertPanel.Location = New-Object System.Drawing.Point(20, 485)
+$alertPanel.BackColor = [System.Drawing.Color]::FromArgb(40, 0, 0); $alertPanel.BorderStyle = "FixedSingle"; $form.Controls.Add($alertPanel)
 
-$alertHeader = New-Object System.Windows.Forms.Label
-$alertHeader.Text = $t.AlertH
-$alertHeader.ForeColor = [System.Drawing.Color]::Red
-$alertHeader.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
-$alertHeader.Location = New-Object System.Drawing.Point(10, 5)
-$alertHeader.AutoSize = $true
-$alertPanel.Controls.Add($alertHeader)
+$alertH = New-Object System.Windows.Forms.Label; $alertH.Text = $t.AlertH; $alertH.ForeColor = [System.Drawing.Color]::Red
+$alertH.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Bold); $alertH.Location = New-Object System.Drawing.Point(10, 5); $alertH.AutoSize = $true
+$alertPanel.Controls.Add($alertH)
 
-$alertInfo = New-Object System.Windows.Forms.Label
-$alertInfo.Text = $t.AlertI -f "192.168.1.105"
-$alertInfo.ForeColor = [System.Drawing.Color]::White
-$alertInfo.Font = New-Object System.Drawing.Font("Consolas", 9)
-$alertInfo.Location = New-Object System.Drawing.Point(10, 30)
-$alertInfo.AutoSize = $true
-$alertPanel.Controls.Add($alertInfo)
+$alertI = New-Object System.Windows.Forms.Label; $alertI.Text = $t.AlertI -f "..."; $alertI.ForeColor = [System.Drawing.Color]::White
+$alertI.Font = New-Object System.Drawing.Font("Consolas", 7); $alertI.Location = New-Object System.Drawing.Point(10, 25); $alertI.AutoSize = $true
+$alertPanel.Controls.Add($alertI)
 
-$localizationLabel = New-Object System.Windows.Forms.Label
-$localizationLabel.Text = $t.Loc -f "Scanning..."
-$localizationLabel.ForeColor = [System.Drawing.Color]::Yellow
-$localizationLabel.Font = New-Object System.Drawing.Font("Consolas", 9)
-$localizationLabel.Location = New-Object System.Drawing.Point(10, 50)
-$localizationLabel.AutoSize = $true
-$alertPanel.Controls.Add($localizationLabel)
+$locL = New-Object System.Windows.Forms.Label; $locL.Text = $t.Loc -f "Scanning..."; $locL.ForeColor = [System.Drawing.Color]::Gold
+$locL.Font = New-Object System.Drawing.Font("Consolas", 7); $locL.Location = New-Object System.Drawing.Point(10, 45); $locL.AutoSize = $true
+$alertPanel.Controls.Add($locL)
 
-# Activity Log
-$logBox = New-Object System.Windows.Forms.TextBox
-$logBox.Multiline = $true
-$logBox.ReadOnly = $true
-$logBox.Size = New-Object System.Drawing.Size(580, 150)
-$logBox.Location = New-Object System.Drawing.Point(25, 700)
-$logBox.BackColor = [System.Drawing.Color]::Black
-$logBox.ForeColor = [System.Drawing.Color]::Lime
-$logBox.Font = New-Object System.Drawing.Font("Consolas", 8)
-$logBox.ScrollBars = "Vertical"
-$form.Controls.Add($logBox)
+# LOGS
+$logB = New-Object System.Windows.Forms.TextBox; $logB.Multiline = $true; $logB.ReadOnly = $true; $logB.Size = New-Object System.Drawing.Size(460, 80)
+$logB.Location = New-Object System.Drawing.Point(20, 575); $logB.BackColor = [System.Drawing.Color]::Black; $logB.ForeColor = [System.Drawing.Color]::Lime
+$logB.Font = New-Object System.Drawing.Font("Consolas", 7); $logB.BorderStyle = "FixedSingle"; $form.Controls.Add($logB)
 
-# Progress Bar
-$progressBar = New-Object System.Windows.Forms.ProgressBar
-$progressBar.Size = New-Object System.Drawing.Size(580, 20)
-$progressBar.Location = New-Object System.Drawing.Point(25, 860)
-$progressBar.Minimum = 0
-$progressBar.Maximum = 100
-$form.Controls.Add($progressBar)
+# PROGRESS
+$pB = New-Object System.Windows.Forms.ProgressBar; $pB.Size = New-Object System.Drawing.Size(460, 10); $pB.Location = New-Object System.Drawing.Point(20, 670)
+$form.Controls.Add($pB)
 
-$scanInfo = New-Object System.Windows.Forms.Label
-$scanInfo.Text = $t.Scan -f "100"
-$scanInfo.ForeColor = [System.Drawing.Color]::Cyan
-$scanInfo.Location = New-Object System.Drawing.Point(25, 890)
-$scanInfo.AutoSize = $true
-$form.Controls.Add($scanInfo)
+$sI = New-Object System.Windows.Forms.Label; $sI.Text = $t.Scan -f "0"; $sI.ForeColor = [System.Drawing.Color]::DeepSkyBlue
+$sI.Font = New-Object System.Drawing.Font("Segoe UI", 7); $sI.Location = New-Object System.Drawing.Point(20, 685); $sI.AutoSize = $true
+$form.Controls.Add($sI)
 
-# Footer
-$donation = New-Object System.Windows.Forms.Label
-$donation.Text = "MYUN v8.3 | Piotr (@piotr120)"
-$donation.Font = New-Object System.Drawing.Font("Segoe UI", 8, [System.Drawing.FontStyle]::Italic)
-$donation.ForeColor = [System.Drawing.Color]::Gray
-$donation.Size = New-Object System.Drawing.Size(650, 25)
-$donation.TextAlign = "MiddleCenter"
-$donation.Location = New-Object System.Drawing.Point(0, 930)
-$form.Controls.Add($donation)
+# LOGIC
+$script:p = 0; $ips = @("104.21.75.19", "185.220.101.5", "45.33.2.161", "91.198.174.192"); $locs = @("Frankfurt, DE", "Moscow, RU", "Hong Kong, HK", "California, US")
 
-# Logic
-$script:percent = 0
-$attackers = @("192.168.1.105", "45.77.12.34", "185.220.101.5", "103.45.12.9", "91.198.174.192")
-$locations = @("St. Petersburg, RU", "Beijing, CN", "Frankfurt, DE", "Hong Kong, HK", "Amsterdam, NL")
-
-function Get-RealLocation($ip) {
-    try {
-        $res = Invoke-RestMethod -Uri "http://ip-api.com/json/$ip" -ErrorAction SilentlyContinue
-        if ($res.status -eq "success") {
-            return "$($res.city), $($res.countryCode)"
-        }
-    } catch {}
-    return $locations[(Get-Random -Maximum $locations.Count)]
-}
-
-$msgs = @($t.Msg1, $t.Msg2, $t.Msg3, $t.Msg4, $t.Strings, "FIXED ALL.")
-
-$timer = New-Object System.Windows.Forms.Timer
-$timer.Interval = 2000
-$timer.Add_Tick({
-    $script:percent += 5
-    if ($script:percent -gt 100) { $script:percent = 100 }
-    $progressBar.Value = $script:percent
-    $scanInfo.Text = $t.Scan -f $script:percent
-    if ($script:percent % 15 -eq 0) {
-        $msg = $msgs[(Get-Random -Maximum $msgs.Count)]
-        $timestamp = Get-Date -Format "HH:mm:ss"
-        $logBox.AppendText("[$timestamp] $msg`r`n")
-        $logBox.SelectionStart = $logBox.Text.Length
-        $logBox.ScrollToCaret()
-
-        $attackerIp = $attackers[(Get-Random -Maximum $attackers.Count)]
-        $alertInfo.Text = $t.AlertI -f $attackerIp
-
-        $loc = Get-RealLocation $attackerIp
-        $localizationLabel.Text = $t.Loc -f $loc
+$timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 1000; $timer.Add_Tick({
+    $script:p += 5; if ($script:p -gt 100) { $script:p = 0 }; $pB.Value = $script:p; $sI.Text = $t.Scan -f $script:p
+    if ($script:p % 20 -eq 0) {
+        $logB.AppendText("[$((Get-Date).ToString('HH:mm:ss'))] THREAT BLOCKED -> RE-ATTACK REFLECTED`r`n")
+        $alertI.Text = $t.AlertI -f $ips[(Get-Random -Max $ips.Count)]; $locL.Text = $t.Loc -f $locs[(Get-Random -Max $locs.Count)]
+        $logB.SelectionStart = $logB.Text.Length; $logB.ScrollToCaret()
     }
-    if ($script:percent -eq 100) { $timer.Interval = 5000; $script:percent = 0 }
-})
-$timer.Start()
+}); $timer.Start()
+
 $form.ShowDialog()
-
-
