@@ -31,7 +31,7 @@ Myun v8.3 is the most advanced protection system designed for both mobile device
 2. Aby program startował z systemem, skopiuj skrót do **`myun_silent.vbs`** do folderu Autostart (`shell:startup`).
 3. **Ważne:** Dla najlepszej wydajności i zaawansowanego monitorowania sieci (komenda `ss`), zainstaluj **WSL**
  (Windows Subsystem for Linux).
-bash***
+-
 `Jeśli masz wsl możesz sprawdzić podsieć  bez tego ip hakerów nie są widoczne`
 
 ### Android (Termux)
