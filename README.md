@@ -1,3 +1,4 @@
+
 # Myun - Ultimate Protection Shield v8.3 (Mobile & PC)
 
 Myun v8.3 is the most advanced protection system designed for both mobile devices (Termux/Android) and Windows PCs. It features proactive neutralization, attack reflection, and deep system recovery.
@@ -28,7 +29,11 @@ Myun v8.3 is the most advanced protection system designed for both mobile device
 ### Windows (Zalecane)
 1. Uruchom **`myun.bat`** aby włączyć dashboard i GUI.
 2. Aby program startował z systemem, skopiuj skrót do **`myun_silent.vbs`** do folderu Autostart (`shell:startup`).
-3. **Ważne:** Dla najlepszej wydajności i zaawansowanego monitorowania sieci (komenda `ss`), zainstaluj **WSL** (Windows Subsystem for Linux).
+3. **Ważne:** Dla najlepszej wydajności i zaawansowanego monitorowania sieci (komenda `ss`), zainstaluj **WSL**
+ (Windows Subsystem for Linux).
+````bash
+Masz wsl możesz sprawdzić podsieć  bez tego ip hakerów nie są widoczne 
+````
 
 ### Android (Termux)
 1. Uruchom `bash myun.sh`.
