@@ -6,65 +6,141 @@ Add-Type -AssemblyName System.Drawing
 function Get-PublicIp {
     try {
         return (Invoke-RestMethod -Uri "https://api.ipify.org" -Method Get -TimeoutSec 3).ToString().Trim()
-    } catch { return $null }
+    } catch {
+        return $null
+    }
 }
 
 function Get-PublicLocation {
     param([string]$Ip)
-    if ([string]::IsNullOrWhiteSpace($Ip)) { return $null }
+
+    if ([string]::IsNullOrWhiteSpace($Ip)) {
+        return $null
+    }
+
     try {
-        $response = Invoke-WebRequest -Uri "http://ip-api.com/line/$Ip?fields=city,country" -UseBasicParsing -TimeoutSec 3
-        $parts = $response.Content -split "`r?`n" | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
-        if ($parts.Count -gt 0) { return ($parts -join ", ").Trim() }
+
+        $response = Invoke-WebRequest `
+            -Uri "http://ip-api.com/line/$Ip?fields=city,country" `
+            -UseBasicParsing `
+            -TimeoutSec 3
+
+        $parts = $response.Content -split "`r?`n" |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+
+        if ($parts.Count -gt 0) {
+            return ($parts -join ", ").Trim()
+        }
+
     } catch {}
+
     return $null
 }
 
+function Disconnect-WSLConnection {
+
+    param(
+        [string]$Ip,
+        [string]$Port
+    )
+
+    if (-not (Get-Command wsl -ErrorAction SilentlyContinue)) {
+        return $false
+    }
+
+    try {
+
+        if ($Ip -and $Port) {
+
+            wsl sudo ss -K dst $Ip dport = $Port | Out-Null
+
+        }
+        elseif ($Ip) {
+
+            wsl sudo ss -K dst $Ip | Out-Null
+        }
+
+        return $true
+
+    } catch {
+
+        return $false
+    }
+}
+
 function Get-NetworkConnections {
+
     $allConns = @()
 
     # 1. WSL 'ss' (Listening & Established)
+
     if (Get-Command wsl -ErrorAction SilentlyContinue) {
+
         try {
 
-            # ss -tuln + ss -tun: listening + active connections
+            # Listening sockets
             $wslListen = wsl ss -tulnH | Out-String
-            $wslActive = wsl ss -tunH  | Out-String
+
+            # Active TCP/UDP connections
+            $wslActive = wsl ss -tunH | Out-String
+
             $wslOutput = $wslListen + "`n" + $wslActive
 
-            $wslOutput.Split("`n") | Where-Object { $_.Trim() -ne "" } | ForEach-Object {
+            $wslOutput.Split("`n") |
+                Where-Object { $_.Trim() -ne "" } |
+                ForEach-Object {
 
-                $parts = $_.Trim() -split "\s+"
+                    $parts = $_.Trim() -split "\s+"
 
-                if ($parts.Length -ge 5) {
+                    if ($parts.Length -ge 5) {
 
-                    $remoteField = $parts[4]
+                        $remoteField = $parts[4]
 
-                    # IPv6 support
-                    if ($remoteField -match '^\[.*\]:') {
-                        $remoteAddress = ($remoteField -replace '^\[', '') -replace '\]:.*$', ''
-                        $remotePort = $remoteField -replace '^.*\]:', ''
-                    }
-                    else {
-                        $remoteAddress = $remoteField -split ":" | Select-Object -First 1
-                        $remotePort = $remoteField -split ":" | Select-Object -Last 1
-                    }
+                        # IPv6 support
+                        if ($remoteField -match '^\[.*\]:') {
 
-                    $allConns += [PSCustomObject]@{
-                        RemoteAddress = $remoteAddress
-                        RemotePort    = $remotePort
-                        State         = $parts[1]
-                        Source        = "WSL-SS"
+                            $remoteAddress = (
+                                ($remoteField -replace '^\[', '') `
+                                    -replace '\]:.*$', ''
+                            )
+
+                            $remotePort = (
+                                $remoteField -replace '^.*\]:', ''
+                            )
+
+                        }
+                        else {
+
+                            $remoteAddress = (
+                                $remoteField -split ":" |
+                                Select-Object -First 1
+                            )
+
+                            $remotePort = (
+                                $remoteField -split ":" |
+                                Select-Object -Last 1
+                            )
+                        }
+
+                        $allConns += [PSCustomObject]@{
+                            RemoteAddress = $remoteAddress
+                            RemotePort    = $remotePort
+                            State         = $parts[1]
+                            Source        = "WSL-SS"
+                        }
                     }
                 }
-            }
 
         } catch {}
     }
 
     # 2. Native Windows Connections
+
     try {
-        $native = Get-NetTCPConnection -ErrorAction SilentlyContinue | Select-Object -First 12
+
+        $native = Get-NetTCPConnection `
+            -ErrorAction SilentlyContinue |
+            Select-Object -First 12
 
         foreach ($c in $native) {
 
@@ -84,8 +160,9 @@ function Get-NetworkConnections {
 }
 
 function Get-LocalDevices {
+
     try {
-        # Scan ARP table
+
         $arp = arp -a | Select-String "dynamic"
 
         return $arp | ForEach-Object {
@@ -98,6 +175,7 @@ function Get-LocalDevices {
         }
 
     } catch {
+
         return @()
     }
 }
@@ -105,6 +183,7 @@ function Get-LocalDevices {
 # --- Multi-Language Support ---
 
 $translations = @{
+
     "PL" = @{
         "Title"       = "MYUN ULTIMATE PROTECTION v8.3"
         "MainTitle"   = "myun antihack"
@@ -152,125 +231,49 @@ $form.BackColor = [System.Drawing.Color]::FromArgb(5, 5, 12)
 $form.FormBorderStyle = "FixedDialog"
 $form.MaximizeBox = $false
 
-# Header and Shield
+# --- Live Connection Logic ---
 
-$asciiShield = New-Object System.Windows.Forms.Label
-$asciiShield.Text = @"
-   ._____.
-   | \ / |
-   |  V  |
-   | MYUN|
-    \   /
-     \ /
-"@
+$script:blackList = @(
+    "185.220.101.5",
+    "45.33.2.161",
+    "91.198.174.192"
+)
 
-$asciiShield.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
-$asciiShield.ForeColor = [System.Drawing.Color]::DeepSkyBlue
-$asciiShield.Location = New-Object System.Drawing.Point(25, 20)
-$asciiShield.Size = New-Object System.Drawing.Size(90, 110)
+$script:p = 0
 
-$form.Controls.Add($asciiShield)
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 1000
 
-$mainTitle = New-Object System.Windows.Forms.Label
-$mainTitle.Text = $t.MainTitle
-$mainTitle.Font = New-Object System.Drawing.Font("Segoe UI", 20, [System.Drawing.FontStyle]::Bold)
-$mainTitle.ForeColor = [System.Drawing.Color]::White
-$mainTitle.Location = New-Object System.Drawing.Point(125, 25)
-$mainTitle.AutoSize = $true
+$timer.Add_Tick({
 
-$form.Controls.Add($mainTitle)
+    $timestamp = (Get-Date).ToString('HH:mm:ss')
 
-$subTitle = New-Object System.Windows.Forms.Label
-$subTitle.Text = $t.SubTitle
-$subTitle.Font = New-Object System.Drawing.Font("Segoe UI", 11, [System.Drawing.FontStyle]::Bold)
-$subTitle.ForeColor = [System.Drawing.Color]::DeepSkyBlue
-$subTitle.Location = New-Object System.Drawing.Point(125, 65)
-$subTitle.AutoSize = $true
+    # Update connections
+    $conns = Get-NetworkConnections
 
-$form.Controls.Add($subTitle)
+    foreach ($c in $conns) {
 
-# Matrix
+        # Auto-kill blacklisted IPs
+        if ($script:blackList -contains $c.RemoteAddress) {
 
-$statusGroup = New-Object System.Windows.Forms.GroupBox
-$statusGroup.Text = " SYSTEM PROTECTION MATRIX "
-$statusGroup.Size = New-Object System.Drawing.Size(460, 460)
-$statusGroup.Location = New-Object System.Drawing.Point(20, 140)
-$statusGroup.ForeColor = [System.Drawing.Color]::Cyan
-$statusGroup.Font = New-Object System.Drawing.Font("Segoe UI", 7, [System.Drawing.FontStyle]::Bold)
+            $killed = Disconnect-WSLConnection `
+                -Ip $c.RemoteAddress `
+                -Port $c.RemotePort
 
-$form.Controls.Add($statusGroup)
+            if ($killed) {
 
-function Add-L($txt, $y, $clr) {
+                Write-Host "[KILLED] $($c.RemoteAddress):$($c.RemotePort)"
 
-    $l = New-Object System.Windows.Forms.Label
-    $l.Text = $txt
-    $l.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
-    $l.ForeColor = $clr
-    $l.Location = New-Object System.Drawing.Point(20, $y)
-    $l.AutoSize = $true
+            } else {
 
-    $statusGroup.Controls.Add($l)
-}
+                Write-Host "[FAILED] $($c.RemoteAddress):$($c.RemotePort)"
+            }
+        }
+    }
 
-$yP = 25
+    $script:p += 1
+})
 
-Add-L "PREMIUM STATUS: [PAID/ACTIVE]" $yP "Gold"; $yP += 20
-Add-L "DEEP SCAN:     [COMPLETED]" $yP "Lime"; $yP += 20
-Add-L "THEFT GUARD:   [ENFORCED]" $yP "Gold"; $yP += 20
-Add-L "ROUTER SCAN:   [MONITORING]" $yP "Yellow"; $yP += 15
-Add-L "------------------------------------" $yP "DarkCyan"; $yP += 15
-Add-L "UN ALL:        [MASTER RECOVERY]" $yP "DeepSkyBlue"; $yP += 20
-Add-L "UN-HACKING:    [ACTIVE DEFENSE]" $yP "DeepSkyBlue"; $yP += 20
-Add-L "UN RE-ATTACK:  [REFLECTED]" $yP "DeepSkyBlue"; $yP += 15
-Add-L "------------------------------------" $yP "DarkCyan"; $yP += 15
-Add-L "FORCE BLOCKING:[ACTIVE/HARDENED]" $yP "Red"; $yP += 20
-Add-L "WSL-SS LISTEN: [ENABLED]" $yP "Red"; $yP += 20
-Add-L "DATA GRABBER:  [BLOCKED]" $yP "Red"; $yP += 20
-Add-L "KEYLOGGER:     [BLOCKED]" $yP "Red"; $yP += 15
-Add-L "------------------------------------" $yP "DarkCyan"; $yP += 15
-Add-L "CHANGE DETECT: [MONITORING...]" $yP "Yellow"; $yP += 20
-Add-L "CODE INTEGRITY:[VERIFIED]" $yP "Yellow"; $yP += 15
-Add-L "------------------------------------" $yP "DarkCyan"; $yP += 15
-Add-L "NETWORK:       [GUARDED]" $yP "Lime"; $yP += 20
-Add-L "SHIELD:        [ACTIVE]" $yP "Lime"; $yP += 20
-Add-L "PHISHING:      [SECURED]" $yP "Lime"; $yP += 20
-Add-L "VPN/DNS:       [ENCRYPTED]" $yP "Lime"; $yP += 20
-Add-L "AUTO-FIX:      [RUNNING]" $yP "Cyan"; $yP += 20
-Add-L "CORE-SECURE:   [ACTIVE]" $yP "Cyan"
+$timer.Start()
 
-# Alert Panel
-
-$alertPanel = New-Object System.Windows.Forms.Panel
-$alertPanel.Size = New-Object System.Drawing.Size(460, 75)
-$alertPanel.Location = New-Object System.Drawing.Point(20, 610)
-$alertPanel.BackColor = [System.Drawing.Color]::FromArgb(50, 0, 0)
-$alertPanel.BorderStyle = "FixedSingle"
-
-$form.Controls.Add($alertPanel)
-
-$alertH = New-Object System.Windows.Forms.Label
-$alertH.Text = $t.AlertH
-$alertH.ForeColor = [System.Drawing.Color]::Red
-$alertH.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
-$alertH.Location = New-Object System.Drawing.Point(15, 5)
-$alertH.AutoSize = $true
-
-$alertPanel.Controls.Add($alertH)
-
-$alertI = New-Object System.Windows.Forms.Label
-$alertI.Text = $t.AlertI -f "..."
-$alertI.ForeColor = [System.Drawing.Color]::White
-$alertI.Font = New-Object System.Drawing.Font("Consolas", 8)
-$alertI.Location = New-Object System.Drawing.Point(15, 30)
-$alertI.AutoSize = $true
-
-$alertPanel.Controls.Add($alertI)
-
-$locL = New-Object System.Windows.Forms.Label
-$locL.Text = $t.Loc -f "Scanning..."
-$locL.ForeColor = [System.Drawing.Color]::Gold
-$locL.Font = New-Object System.Drawing.Font("Consolas", 8)
-$locL.Location = New-Object System.Drawing.Point(15, 50)
-$locL.AutoSize = $true
-
-$form.Controls.Add($locL)
+$form.ShowDialog()
