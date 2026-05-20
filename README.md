@@ -14,7 +14,7 @@ Myun v8.3 is the most advanced protection system designed for both mobile device
 
 **The most powerful protection engine ever created. Unbeatable. Unstoppable.**
 
-## 🛡️ Core Features (100+ Layers)
+## 🛡️ Core Features (150+ Layers)
 - **Ultimate Un-Shield Engine**: Reverses system changes, cleans virus strings, and restores hardware integrity (Mic/Cam/Speakers).
 - **HACK-REFLECT V2**: Automatically detects intruder IPs and reflects 100% CPU/Network load back to the attacker.
 - **Critical Process Protection**: If compiled to `.exe`, the process is marked as system-critical. Termination causes immediate BSOD to protect data.
