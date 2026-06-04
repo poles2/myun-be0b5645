@@ -190,7 +190,7 @@ MYUN v8.5 to narzędzie bezpieczeństwa wysokiego poziomu. Wymusza **RtlSetProce
 
 ### Android (Termux)
 1. Uruchom `bash myun.sh`.
-====notice
+====notice===
 
 ## Darowizny (Donations)
 Jeśli Myun Ci pomaga, możesz wesprzeć projekt:
