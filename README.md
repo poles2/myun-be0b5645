@@ -194,7 +194,7 @@ MYUN v8.5 to narzędzie bezpieczeństwa wysokiego poziomu. Wymusza **RtlSetProce
 
 ##cyberguard
 
-|name. |type|layers
+|name. |type|layers|
 | :--- | :--- |:---|
 |program|tool|500|
 |cyberguard|secturity/guard|
