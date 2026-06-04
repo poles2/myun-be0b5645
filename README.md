@@ -191,10 +191,15 @@ MYUN v8.5 to narzędzie bezpieczeństwa wysokiego poziomu. Wymusza **RtlSetProce
 ### Android (Termux)
 1. Uruchom `bash myun.sh`.
 ---
-#cyberguard
-|name. |type|
-| :--- | :--- |
-|cyberguard|secturity|
+
+##cyberguard
+
+|name. |type|layers
+| :--- | :--- |:---|
+|program|tool|500|
+|cyberguard|secturity/guard|
+           |cybersec|decipher|
+                     |and more..|
 ---
 ## Darowizny (Donations)
 Jeśli Myun Ci pomaga, możesz wesprzeć projekt:
