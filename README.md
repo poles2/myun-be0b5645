@@ -196,8 +196,8 @@ cyberguard
 ---
 |name. |type|layers|more info|
 | :--- | :--- |:---| :---|
-|program|tool|500| how use|
-|cyberguard|secturity/guard|used for self-defense|
+|program|tool|500| how use|used for self-defense
+|cyberguard|secturity/guard||
 |cybersec|decipher|unblocked|undo|more..|
 ---
 ## Darowizny (Donations)
