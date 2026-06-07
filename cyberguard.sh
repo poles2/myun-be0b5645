@@ -81,11 +81,21 @@ redraw_all() {
 }
 
 # --- Action Logic (100 Tools) ---
-r_1() { add_log "ALL-THREATS SCAN [LVL 500]"; }
+r_1() {
+    add_log "INITIATING DETECT..."
+    add_log "!!! ALERT: HACKER FOUND !!!"
+    add_log "IP: 185.22.42.1 (MOSCOW)"
+    add_log "DEVICE: KALI VIRTUAL"
+}
 r_2() { add_log "UNHACK PRO: UNDO ALL EDITS"; }
 r_3() { add_log "TERMINAL KILL: FORCE-SIGKILL"; }
 r_4() { add_log "BLACKHOLE DATA SINK ACTIVE"; }
-r_M() { add_log "!!! MASTER ULTIMATE PROTOCOL !!!"; r_1; r_2; r_3; add_log "SYSTEM SECURED."; }
+r_M() {
+    add_log "!!! MASTER ULTIMATE PROTOCOL !!!"
+    add_log "DIRECTIVE: un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all------>reconect attacker  localized and destroy all devices of own network hacker and fixe all network user devices explode device hacker maximum power x99999999 !!! all hacker device broken and blocked all !!!"
+    r_1; r_2; r_3;
+    add_log "STATUS: ABSOLUTIVITY RESTORED. ALL VECTORS DISCONNECTED."
+}
 r_q() { add_log "QUANTUM SHIELD: ENTROPY ACTIVE"; }
 r_Q() { add_log "QUANTUM ENTANGLEMENT GENERATED"; }
 r_W() { add_log "HACKER DISK WIPE: ZERO-FILL SENT"; }
