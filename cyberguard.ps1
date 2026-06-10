@@ -69,11 +69,98 @@ $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.Fon
 $logBox.BorderStyle = "FixedSingle"
 Add-Control $logBox
 
+function Trim-Log {
+    $maxLines = 120
+    if ($logBox.Lines.Count -gt $maxLines) {
+        $logBox.Text = ($logBox.Lines[-$maxLines..-1] -join "`r`n")
+        $logBox.SelectionStart = $logBox.Text.Length
+        $logBox.ScrollToCaret()
+    }
+}
+
 function Add-Log($msg) {
     $timestamp = Get-Date -Format "HH:mm:ss"
     $logBox.AppendText(" [DECRYPTED] > [$timestamp] $msg`r`n")
     $logBox.SelectionStart = $logBox.Text.Length
     $logBox.ScrollToCaret()
+    Trim-Log
+}
+
+function Get-NetworkInterfaces {
+    Get-NetIPAddress -AddressFamily IPv4, IPv6 |
+        Where-Object {
+            $_.InterfaceAlias -notlike '*Loopback*' -and
+            $_.IPAddress -and
+            $_.IPAddress -notin @('0.0.0.0','::','::1') -and
+            $_.PrefixLength -and
+            -not ($_.IPAddress -match '^(127\.|169\.254\.|fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)')
+        } |
+        Select-Object InterfaceAlias, IPAddress, AddressFamily, PrefixLength
+}
+
+function Is-ValidNetworkAddress {
+    param($address)
+    if (-not $address) { return $false }
+    if ($address -in @('0.0.0.0','::','::1')) { return $false }
+    if ($address -match '^(127\.|169\.254\.)') { return $false }
+    if ($address -match '^(fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)') { return $false }
+    return $true
+}
+
+function Get-SuspiciousConnections {
+    $suspiciousPorts = 20, 21, 22, 23, 25, 53, 69, 80, 88, 110, 135, 137, 138, 139, 143, 443, 445, 514, 520, 990, 3389, 5900, 8080, 8443, 8888, 1900, 4444, 5555, 6666, 1337, 31337
+    Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.RemoteAddress -and $_.LocalAddress -and
+            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        } |
+        Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, State,
+            @{Name='Suspicious';Expression={ $suspiciousPorts -contains $_.RemotePort -or $suspiciousPorts -contains $_.LocalPort }}
+}
+
+function Get-SuspiciousUdpEndpoints {
+    $suspiciousUdpPorts = 53, 67, 68, 69, 123, 161, 162, 500, 514, 520, 1900, 4500, 5353
+    Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.LocalAddress -and $_.LocalPort -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        } |
+        Select-Object LocalAddress, LocalPort,
+            @{Name='Suspicious';Expression={ $suspiciousUdpPorts -contains $_.LocalPort }}
+}
+
+function Update-HackerDetection {
+    $interfaces = Get-NetworkInterfaces
+    $connections = Get-SuspiciousConnections
+    $udpEndpoints = Get-SuspiciousUdpEndpoints
+    $suspiciousTcp = $connections | Where-Object Suspicious
+    $suspiciousUdp = $udpEndpoints | Where-Object Suspicious
+
+    Add-Log "NETWORK SCAN: scanning all active networks..."
+    if ($interfaces.Count -gt 0) {
+        foreach ($iface in $interfaces) {
+            Add-Log "  INTERFACE: $($iface.InterfaceAlias) $($iface.IPAddress)/$($iface.PrefixLength) [$($iface.AddressFamily)]"
+        }
+    } else {
+        Add-Log "  INTERFACE: no active IPv4/IPv6 interfaces found."
+    }
+
+    if ($connections.Count -eq 0 -and $udpEndpoints.Count -eq 0) {
+        Add-Log "  CONNECTIONS: none active. hacker activity not found."
+    } else {
+        Add-Log "  CONNECTIONS: $($connections.Count) active TCP sessions, $($udpEndpoints.Count) active UDP endpoints."
+        if ($suspiciousTcp.Count -gt 0 -or $suspiciousUdp.Count -gt 0) {
+            foreach ($conn in $suspiciousTcp) {
+                Add-Log "  HACKER ALERT (TCP): $($conn.RemoteAddress):$($conn.RemotePort) -> $($conn.LocalAddress):$($conn.LocalPort)"
+            }
+            foreach ($udp in $suspiciousUdp) {
+                Add-Log "  HACKER ALERT (UDP): $($udp.LocalAddress):$($udp.LocalPort)"
+            }
+        } else {
+            Add-Log "  HACKER ALERT: no suspicious ports detected, monitoring all networks."
+        }
+    }
 }
 
 # --- Tool Button Factory (Compact) ---
@@ -98,7 +185,7 @@ $toolPanel = New-Object System.Windows.Forms.Panel
 $toolPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.18))
 $toolPanel.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.35))
 $toolPanel.AutoScroll = $true
-$toolPanel.BackColor = [System.Drawing.Color]::Transparent
+$toolPanel.BackColor = [System.Drawing.Color]::FromArgb(120, 0, 0, 0)
 Add-Control $toolPanel
 
 # --- AUXILIARY COMMAND HUD ---
@@ -207,12 +294,7 @@ New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Add-Log "MAC CLOAKED." }
 New-ToolBtn "ID-MASK" $c3 ($startY + $stepY*3) "Lime" { Add-Log "ID HIDDEN." }
 New-ToolBtn "BIOS" $c4 ($startY + $stepY*3) "Lime" { Add-Log "BIOS OK." }
 New-ToolBtn "DETECT" $c5 ($startY + $stepY*3) "Red" {
-    Add-Log "DETECTING SUBNET..."
-    $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notlike "*Loopback*" } | Select-Object -First 1).IPAddress
-    if ($ip -match "192\.168\.1\.") { Add-Log "SUBNET DETECTED: 1.1 (GATEWAY)" }
-    elseif ($ip -match "192\.168\.0\.") { Add-Log "SUBNET DETECTED: 0.1 (GATEWAY)" }
-    else { Add-Log "SUBNET DETECTED: $ip" }
-    Add-Log "TRACING HACKER..."
+    Update-HackerDetection
 }
 
 # Row 5
@@ -417,7 +499,7 @@ for($i=0; $i -lt 16; $i++) {
     $bars += $bar
 }
 
-# --- THREAT INTELLIGENCE RADAR (SIMULATED) ---
+# --- THREAT INTELLIGENCE RADAR (LIVE) ---
 $radarPanel = New-Object System.Windows.Forms.Panel
 $radarPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.25 + 40), [int]($fullH * 0.55))
 $radarPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.7 - 20), [int]($fullH * 0.32))
@@ -433,27 +515,82 @@ $radarBox.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.
 $radarBox.BorderStyle = "None"
 $radarPanel.Controls.Add($radarBox)
 
+$lastActiveHacker = ""
+
 # Update Diags and Radar
 $diagTimer = New-Object System.Windows.Forms.Timer
 $diagTimer.Interval = 500
 $diagTimer.Add_Tick({
     $bars | ForEach-Object { $_.Value = [Math]::Max(10, [Math]::Min(100, ($_.Value + (Get-Random -Min -15 -Max 15)))) }
-    $threats = @(
-        "INBOUND TCP: 185.22.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [BLOCKED]",
-        "UDP FLOOD: 45.1.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [NEUTRALIZED]",
-        "SYN SCAN: 103.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [TRACED]",
-        "ENCRYPTION HEARTBEAT: SECURE [LVL 999]",
-        "NEURAL LOAD: $($trackBar.Value)%",
-        "GPS SPOOF ATTEMPT: $(Get-Random -Min -90 -Max 90).$(Get-Random -Min 1000 -Max 9999) [DIVERTED]",
-        "SAT-LINK HANDSHAKE: SUCCESSFUL",
-        "MALICIOUS PID $((Get-Random -Min 1000 -Max 9999)) CRUSHED",
-        "BRUTE FORCE ON PORT $((Get-Random -InputObject @(22,80,443,3389,8080))): HALTED",
-        "KERNEL INTEGRITY: VERIFIED [100%]",
-        "MEMORY OVERLOAD PREVENTION: ACTIVE",
-        "QUANTUM BIT FLIP DETECTED: AUTO-FIXED"
-    )
-    $radarBox.Items.Insert(0, $threats[(Get-Random -Min 0 -Max $threats.Count)])
-    if ($radarBox.Items.Count -gt 30) { $radarBox.Items.RemoveAt(30) }
+
+    $radarBox.BeginUpdate()
+    $radarBox.Items.Clear()
+    $radarBox.Items.Add("LIVE RADAR FEED")
+    $radarBox.Items.Add("---------------------------")
+    $radarBox.Items.Add("INTERFACES:")
+    $interfaces = Get-NetIPAddress -AddressFamily IPv4, IPv6 |
+        Where-Object {
+            $_.InterfaceAlias -notlike '*Loopback*' -and
+            $_.IPAddress -and
+            $_.IPAddress -notin @('0.0.0.0','::','::1') -and
+            -not ($_.IPAddress -match '^(127\.|169\.254\.|fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)')
+        }
+    $interfaces | ForEach-Object { $radarBox.Items.Add("  $($_.InterfaceAlias): $($_.IPAddress)/$($_.PrefixLength) [$($_.AddressFamily)]") }
+
+    $radarBox.Items.Add("")
+    $radarBox.Items.Add("ACTIVE TCP CONNECTIONS:")
+    $connections = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.RemoteAddress -and $_.LocalAddress -and
+            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        }
+    $connections | Select-Object -First 8 | ForEach-Object { $radarBox.Items.Add("  $($_.LocalAddress):$($_.LocalPort) -> $($_.RemoteAddress):$($_.RemotePort)") }
+
+    $udpEndpoints = Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
+        Where-Object { $_.LocalAddress -and $_.LocalPort -and (Is-ValidNetworkAddress $_.LocalAddress) }
+    if ($udpEndpoints.Count -gt 0) {
+        $radarBox.Items.Add("")
+        $radarBox.Items.Add("ACTIVE UDP ENDPOINTS:")
+        $udpEndpoints | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  $($_.LocalAddress):$($_.LocalPort) UDP") }
+    }
+
+    $suspiciousPorts = 20, 21, 22, 23, 25, 53, 69, 80, 88, 110, 135, 137, 138, 139, 143, 443, 445, 514, 520, 69, 990, 3389, 5900, 8080, 8443, 8888, 1900, 4444, 5555, 6666, 1337, 31337
+    $suspects = $connections |
+        Where-Object { $suspiciousPorts -contains $_.RemotePort -or $suspiciousPorts -contains $_.LocalPort } |
+        Group-Object -Property { "$($_.RemoteAddress):$($_.RemotePort)->$($_.LocalAddress):$($_.LocalPort)" } |
+        ForEach-Object { $_.Group[0] }
+    $udpSuspects = $udpEndpoints |
+        Where-Object { $suspiciousPorts -contains $_.LocalPort } |
+        Group-Object -Property { "$($_.LocalAddress):$($_.LocalPort)" } |
+        ForEach-Object { $_.Group[0] }
+    $radarBox.Items.Add("")
+    if ($suspects.Count -gt 0 -or $udpSuspects.Count -gt 0) {
+        $activeHacker = if ($suspects.Count -gt 0) {
+            $first = $suspects | Select-Object -First 1
+            "TCP $($first.RemoteAddress):$($first.RemotePort)"
+        } else {
+            $first = $udpSuspects | Select-Object -First 1
+            "UDP $($first.LocalAddress):$($first.LocalPort)"
+        }
+        $radarBox.Items.Add("ACTIVE HACKER: $activeHacker")
+        if ($lastActiveHacker -ne $activeHacker) {
+            $lastActiveHacker = $activeHacker
+        }
+        $radarBox.Items.Add("HACKER ALERTS:")
+        $suspects | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  TCP $($_.RemoteAddress):$($_.RemotePort) suspicious") }
+        $udpSuspects | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  UDP $($_.LocalAddress):$($_.LocalPort) suspicious") }
+    } else {
+        $radarBox.Items.Add("HACKER ALERTS: none detected")
+        if ($lastActiveHacker -ne "none detected") {
+            $lastActiveHacker = "none detected"
+        }
+    }
+
+    while ($radarBox.Items.Count -gt 30) {
+        $radarBox.Items.RemoveAt($radarBox.Items.Count - 1)
+    }
+    $radarBox.EndUpdate()
 })
 $diagTimer.Start()
 
@@ -461,13 +598,17 @@ $diagTimer.Start()
 $btnMaster = New-Object System.Windows.Forms.Button
 $btnMaster.Text = "MASTER ULTIMATE PROTOCOL hacker -1 rip"
 $btnMaster.Location = New-Object System.Drawing.Point([int]($fullW / 2 - 225), [int]($fullH * 0.88))
-$btnMaster.Size = New-Object System.Drawing.Size(450, 30)
+$btnMaster.Size = New-Object System.Drawing.Size(450, 34)
 $btnMaster.FlatStyle = "Flat"
-$btnMaster.FlatAppearance.BorderSize = 0
+$btnMaster.FlatAppearance.BorderSize = 2
+$btnMaster.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(255, 255, 215, 70)
+$btnMaster.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(60, 255, 220, 80)
+$btnMaster.FlatAppearance.MouseDownBackColor = [System.Drawing.Color]::FromArgb(100, 255, 200, 40)
 $btnMaster.UseVisualStyleBackColor = $false
-$btnMaster.BackColor = [System.Drawing.Color]::Goldenrod
+$btnMaster.BackColor = [System.Drawing.Color]::FromArgb(220, 120, 75, 15)
 $btnMaster.ForeColor = [System.Drawing.Color]::Gold
-$btnMaster.Font = New-Object System.Drawing.Font("Consolas", 15, [System.Drawing.FontStyle]::Bold)
+$btnMaster.Font = New-Object System.Drawing.Font("Consolas", 14, [System.Drawing.FontStyle]::Bold)
+$btnMaster.TextAlign = "MiddleCenter"
 $btnMasterTag = 0
 $goldPulseTimer = New-Object System.Windows.Forms.Timer
 $goldPulseTimer.Interval = 80
@@ -484,7 +625,7 @@ $btnMaster.Add_Paint({
     $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
     $shadowRect = New-Object System.Drawing.Rectangle(4, 4, $btn.Width - 8, $btn.Height - 8)
-    $shadowBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($shadowRect, [System.Drawing.Color]::FromArgb(100, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
+    $shadowBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($shadowRect, [System.Drawing.Color]::FromArgb(120, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
     $e.Graphics.FillRectangle($shadowBrush, $shadowRect)
 
     $goldStart = [System.Drawing.Color]::FromArgb(255, 245, 190, 60)
@@ -516,7 +657,11 @@ $btnMaster.Add_Paint({
 })
 $btnMaster.Add_Click({
     Add-Log "!!! INITIATING MASTER PROTOCOL !!!"
-    Add-Log "DIRECTIVE: un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all re attack connected .. attack action of :un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all------>reconect attacker  localized and destroy all devices of own network hacker and fixe all network user devices explode device hacker maximum power x99999999 !!! all hacker device broken and blocked all of network /24 all gsm wsl wifi lan all types network all devices hacker killed /24 /128 done. !!!"
+    $masterDirective = @"
+DIRECTIVE: un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all re attack connected .. attack action of :un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all------>reconect attacker  localized and destroy all devices of own network hacker and fixe all network user devices explode device hacker maximum power x99999999 !!! all hacker device broken and blocked all of network /24 all gsm wsl wifi lan all types network all devices hacker killed /24 /128 done. !!!
+"@
+    Add-Log $masterDirective
+    Add-Log "un"
     $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notlike "*Loopback*" } | Select-Object -First 1).IPAddress
     $subnet = if ($ip -match "192\.168\.") { $ip.Substring(0, $ip.LastIndexOf(".")) + ".0/24" } else { "$ip/24" }
     Add-Log "STATUS: DE-CONECTING ALL VECTORS..."
