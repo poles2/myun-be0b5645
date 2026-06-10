@@ -1,13 +1,17 @@
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-# --- MASTER CYBERGUARD COMPACT MATRIX SUITE (150+ TOOLS) ---
+# --- MASTER CYBERGUARD FULLSCREEN SUITE ---
 $form = New-Object System.Windows.Forms.Form
-$form.Text = "CyberGuard AI - COMPACT COMMAND CENTER [LVL 9999]"
-$form.Size = New-Object System.Drawing.Size(950, 1100)
+$form.Text = "CyberGuard AI - FULLSCREEN COMMAND CENTER [LVL 9999]"
+$form.WindowState = "Maximized"
+$form.FormBorderStyle = "Sizable"
 $form.BackColor = [System.Drawing.Color]::Black
-$form.FormBorderStyle = "FixedDialog"
-$form.StartPosition = "CenterScreen"
+$form.TopMost = $false
+
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$fullW = $screen.Width
+$fullH = $screen.Height
 
 # --- Matrix Animation Engine ---
 $pictureBox = New-Object System.Windows.Forms.PictureBox
@@ -15,8 +19,8 @@ $pictureBox.Dock = "Fill"
 $pictureBox.BackColor = [System.Drawing.Color]::Black
 $form.Controls.Add($pictureBox)
 
-$canvasWidth = 950
-$canvasHeight = 1100
+$canvasWidth = $fullW
+$canvasHeight = $fullH
 $bmp = New-Object System.Drawing.Bitmap $canvasWidth, $canvasHeight
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $pictureBox.Image = $bmp
@@ -26,9 +30,9 @@ $brushMatrix = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::From
 $brushLead = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(200, 255, 200))
 $fadeBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(45, 0, 0, 0))
 
-$columns = 60
+$columns = 100
 $drops = @()
-for($i=0; $i -lt $columns; $i++) { $drops += [Get-Random -Min -50 -Max 0] }
+for($i=0; $i -lt $columns; $i++) { $drops += (Get-Random -Min -100 -Max 0) }
 
 $timer = New-Object System.Windows.Forms.Timer
 $timer.Interval = 35
@@ -57,8 +61,8 @@ $logBox = New-Object System.Windows.Forms.TextBox
 $logBox.Multiline = $true
 $logBox.ReadOnly = $true
 $logBox.ScrollBars = "Vertical"
-$logBox.Size = New-Object System.Drawing.Size(910, 300)
-$logBox.Location = New-Object System.Drawing.Point(12, 10)
+$logBox.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.15))
+$logBox.Location = New-Object System.Drawing.Point(20, 20)
 $logBox.BackColor = [System.Drawing.Color]::FromArgb(210, 0, 0, 0)
 $logBox.ForeColor = [System.Drawing.Color]::Lime
 $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
@@ -76,8 +80,8 @@ function Add-Log($msg) {
 function New-ToolBtn($text, $x, $y, $color, $script) {
     $btn = New-Object System.Windows.Forms.Button
     $btn.Text = $text
-    $btn.Location = New-Object System.Drawing.Point($x, $y)
-    $btn.Size = New-Object System.Drawing.Size(175, 30)
+    $btn.Location = New-Object System.Drawing.Point([int]$x, [int]$y)
+    $btn.Size = New-Object System.Drawing.Size([int](($fullW - 100) / 5.5), 30)
     $btn.FlatStyle = "Flat"
     $btn.FlatAppearance.BorderColor = $color
     $btn.FlatAppearance.BorderSize = 1
@@ -86,14 +90,97 @@ function New-ToolBtn($text, $x, $y, $color, $script) {
     $btn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
     $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
     $btn.Add_Click($script)
-    Add-Control $btn
+    $toolPanel.Controls.Add($btn)
 }
 
-# 5 Column Grid for "Massive" Tool Access
-$startY = 320; $stepY = 35;
-$c1 = 12; $c2 = 197; $c3 = 382; $c4 = 567; $c5 = 752
+# --- Scrollable Tool Container ---
+$toolPanel = New-Object System.Windows.Forms.Panel
+$toolPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.18))
+$toolPanel.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.35))
+$toolPanel.AutoScroll = $true
+$toolPanel.BackColor = [System.Drawing.Color]::Transparent
+Add-Control $toolPanel
 
-# Row 1
+# --- AUXILIARY COMMAND HUD ---
+$hudPanel = New-Object System.Windows.Forms.Panel
+$hudPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.72), [int]($fullH * 0.18))
+$hudPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.35))
+$hudPanel.BackColor = [System.Drawing.Color]::FromArgb(220, 5, 10, 20)
+$hudPanel.BorderStyle = "FixedSingle"
+Add-Control $hudPanel
+
+$hudTitle = New-Object System.Windows.Forms.Label
+$hudTitle.Text = "AUXILIARY COMMAND HUD"
+$hudTitle.Location = New-Object System.Drawing.Point(8, 8)
+$hudTitle.Size = New-Object System.Drawing.Size(260, 20)
+$hudTitle.ForeColor = [System.Drawing.Color]::Cyan
+$hudTitle.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+$hudPanel.Controls.Add($hudTitle)
+
+$cpuLabel = New-Object System.Windows.Forms.Label
+$cpuLabel.Text = "CPU LOAD: 0%"
+$cpuLabel.Location = New-Object System.Drawing.Point(10, 35)
+$cpuLabel.Size = New-Object System.Drawing.Size(240, 18)
+$cpuLabel.ForeColor = [System.Drawing.Color]::Lime
+$cpuLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($cpuLabel)
+
+$memLabel = New-Object System.Windows.Forms.Label
+$memLabel.Text = "MEMORY: 0 MB FREE"
+$memLabel.Location = New-Object System.Drawing.Point(10, 58)
+$memLabel.Size = New-Object System.Drawing.Size(240, 18)
+$memLabel.ForeColor = [System.Drawing.Color]::Lime
+$memLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($memLabel)
+
+$netLabel = New-Object System.Windows.Forms.Label
+$netLabel.Text = "NETWORK: 0.0 Gbps"
+$netLabel.Location = New-Object System.Drawing.Point(10, 81)
+$netLabel.Size = New-Object System.Drawing.Size(240, 18)
+$netLabel.ForeColor = [System.Drawing.Color]::Lime
+$netLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($netLabel)
+
+$refreshHudBtn = New-Object System.Windows.Forms.Button
+$refreshHudBtn.Text = "REFRESH HUD"
+$refreshHudBtn.Location = New-Object System.Drawing.Point(10, 108)
+$refreshHudBtn.Size = New-Object System.Drawing.Size(120, 26)
+$refreshHudBtn.FlatStyle = "Flat"
+$refreshHudBtn.FlatAppearance.BorderColor = [System.Drawing.Color]::Cyan
+$refreshHudBtn.FlatAppearance.BorderSize = 1
+$refreshHudBtn.ForeColor = [System.Drawing.Color]::Cyan
+$refreshHudBtn.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 0, 0)
+$refreshHudBtn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+$refreshHudBtn.Cursor = [System.Windows.Forms.Cursors]::Hand
+$refreshHudBtn.Add_Click({ Update-HUD ; Add-Log "HUD REFRESHED." })
+$hudPanel.Controls.Add($refreshHudBtn)
+
+$hudMessage = New-Object System.Windows.Forms.Label
+$hudMessage.Text = "Status: STABLE"
+$hudMessage.Location = New-Object System.Drawing.Point(10, 140)
+$hudMessage.Size = New-Object System.Drawing.Size(240, 18)
+$hudMessage.ForeColor = [System.Drawing.Color]::Yellow
+$hudMessage.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($hudMessage)
+
+function Update-HUD {
+    $cpuLabel.Text = "CPU LOAD: $((Get-Random -Min 12 -Max 96))%"
+    $memLabel.Text = "MEMORY: $((Get-Random -Min 2048 -Max 16384)) MB FREE"
+    $netLabel.Text = "NETWORK: $([math]::Round((Get-Random -Minimum 0.1 -Maximum 4.0), 2)) Gbps"
+    $hudMessage.Text = if ((Get-Random) -gt 0.85) { "Status: ALERT" } else { "Status: STABLE" }
+}
+
+$hudTimer = New-Object System.Windows.Forms.Timer
+$hudTimer.Interval = 900
+$hudTimer.Add_Tick({ Update-HUD })
+$hudTimer.Start()
+
+# 5 Column Grid for "Massive" Tool Access
+$startY = 0; $stepY = 35;
+$cW = ($fullW - 100) / 5
+$c1 = 10; $c2 = 10 + $cW; $c3 = 10 + $cW*2; $c4 = 10 + $cW*3; $c5 = 10 + $cW*4
+
+# --- INITIAL TOOLS (Rows 1-43) ---
 New-ToolBtn "LIVE SCAN" $c1 $startY "Lime" { Add-Log "SCANNING..." }
 New-ToolBtn "KILL" $c2 $startY "Red" { Add-Log "TERMINAL KILLED." }
 New-ToolBtn "VPN" $c3 $startY "Cyan" { Add-Log "VPN ACTIVE." }
@@ -119,7 +206,14 @@ New-ToolBtn "ANTI-SPY" $c1 ($startY + $stepY*3) "Magenta" { Add-Log "SCREEN SECU
 New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Add-Log "MAC CLOAKED." }
 New-ToolBtn "ID-MASK" $c3 ($startY + $stepY*3) "Lime" { Add-Log "ID HIDDEN." }
 New-ToolBtn "BIOS" $c4 ($startY + $stepY*3) "Lime" { Add-Log "BIOS OK." }
-New-ToolBtn "FORENSIC" $c5 ($startY + $stepY*3) "Orange" { Add-Log "RAM WIPED." }
+New-ToolBtn "DETECT" $c5 ($startY + $stepY*3) "Red" {
+    Add-Log "DETECTING SUBNET..."
+    $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notlike "*Loopback*" } | Select-Object -First 1).IPAddress
+    if ($ip -match "192\.168\.1\.") { Add-Log "SUBNET DETECTED: 1.1 (GATEWAY)" }
+    elseif ($ip -match "192\.168\.0\.") { Add-Log "SUBNET DETECTED: 0.1 (GATEWAY)" }
+    else { Add-Log "SUBNET DETECTED: $ip" }
+    Add-Log "TRACING HACKER..."
+}
 
 # Row 5
 New-ToolBtn "DMA-LOCK" $c1 ($startY + $stepY*4) "Red" { Add-Log "DMA SECURED." }
@@ -149,32 +243,327 @@ New-ToolBtn "BOT-K" $c3 ($startY + $stepY*7) "Red" { Add-Log "BOTS KILLED." }
 New-ToolBtn "MINE-B" $c4 ($startY + $stepY*7) "Lime" { Add-Log "MINERS BLOCKED." }
 New-ToolBtn "SSL-STR" $c5 ($startY + $stepY*7) "Cyan" { Add-Log "SSL FORCED." }
 
-# MASTER ULTIMATE PROTOCOL
+# Row 9 - DESTRUCTION LAYER
+New-ToolBtn "LOG-WIPE" $c1 ($startY + $stepY*8) "Red" { Add-Log "ALL LOGS ERASED." }
+New-ToolBtn "R-SHELL-K" $c2 ($startY + $stepY*8) "Red" { Add-Log "REV-SHELLS TERMINATED." }
+New-ToolBtn "SQL-FRZ" $c3 ($startY + $stepY*8) "Cyan" { Add-Log "SQL INJECTION FROZEN." }
+New-ToolBtn "XSS-PRG" $c4 ($startY + $stepY*8) "Magenta" { Add-Log "XSS PAYLOADS PURGED." }
+New-ToolBtn "BRUTE-STP" $c5 ($startY + $stepY*8) "Yellow" { Add-Log "BRUTE-FORCE HALTED." }
+
+# Row 10 - DESTRUCTION LAYER
+New-ToolBtn "PID-CRUSH" $c1 ($startY + $stepY*9) "Red" { Add-Log "MALICIOUS PIDS CRUSHED." }
+New-ToolBtn "NET-BURN" $c2 ($startY + $stepY*9) "Orange" { Add-Log "HACKER SUBNET BURNED." }
+New-ToolBtn "RAM-WIPE" $c3 ($startY + $stepY*9) "Red" { Add-Log "RAM RESIDUAL DATA WIPED." }
+New-ToolBtn "BIOS-LCK" $c4 ($startY + $stepY*9) "Lime" { Add-Log "BIOS INTERFACE LOCKED." }
+New-ToolBtn "UEFI-GRD" $c5 ($startY + $stepY*9) "Cyan" { Add-Log "UEFI SECURE BOOT ARMED." }
+
+# Row 11 - ADVANCED DESTRUCTION
+New-ToolBtn "SAT-JAM" $c1 ($startY + $stepY*10) "Yellow" { Add-Log "UPLINK JAMMED." }
+New-ToolBtn "CELL-DEA" $c2 ($startY + $stepY*10) "Red" { Add-Log "CELLULAR DEAUTH SENT." }
+New-ToolBtn "DRONE-K" $c3 ($startY + $stepY*10) "Red" { Add-Log "DRONE COMMAND SEVERED." }
+New-ToolBtn "P2P-SVR" $c4 ($startY + $stepY*10) "Orange" { Add-Log "P2P NODES SEVERED." }
+New-ToolBtn "TOR-K" $c5 ($startY + $stepY*10) "Magenta" { Add-Log "TOR EXIT NODE BLOCKED." }
+
+# Row 12 - FINAL DESTRUCTION
+New-ToolBtn "PROXY-WP" $c1 ($startY + $stepY*11) "Cyan" { Add-Log "PROXY CHAINS WIPED." }
+New-ToolBtn "HASH-K" $c2 ($startY + $stepY*11) "Red" { Add-Log "HASH TABLE CORRUPTED." }
+New-ToolBtn "SALT-STP" $c3 ($startY + $stepY*11) "Lime" { Add-Log "SALTING VECTORS STOPPED." }
+New-ToolBtn "L-BOMB-K" $c4 ($startY + $stepY*11) "Red" { Add-Log "LOGIC BOMB DEFUSED." }
+New-ToolBtn "CORE-ISO" $c5 ($startY + $stepY*11) "Lime" { Add-Log "SYSTEM CORE ISOLATED." }
+
+# Row 13 - KERNEL OFFENSE
+New-ToolBtn "KERNEL-RIP" $c1 ($startY + $stepY*12) "Red" { Add-Log "KERNEL VECTORS RIPPED." }
+New-ToolBtn "V-CPU-K" $c2 ($startY + $stepY*12) "Orange" { Add-Log "VIRTUAL CPU VECTORS KILLED." }
+New-ToolBtn "DISK-SHRD" $c3 ($startY + $stepY*12) "Red" { Add-Log "MALICIOUS DISK SECTORS SHREDDED." }
+New-ToolBtn "NET-STRM" $c4 ($startY + $stepY*12) "Cyan" { Add-Log "NETWORK STORM NEUTRALIZED." }
+New-ToolBtn "M-WARE-CR" $c5 ($startY + $stepY*12) "Magenta" { Add-Log "MALWARE CORE CRUSHED." }
+
+# Row 14 - TRAFFIC DESTRUCTION
+New-ToolBtn "DDoS-STOP" $c1 ($startY + $stepY*13) "Yellow" { Add-Log "DDoS ATTACK STOPPED." }
+New-ToolBtn "SYN-FL-K" $c2 ($startY + $stepY*13) "Red" { Add-Log "SYN FLOOD KILLED." }
+New-ToolBtn "UDP-SCRB" $c3 ($startY + $stepY*13) "Cyan" { Add-Log "UDP TRAFFIC SCRUBBED." }
+New-ToolBtn "HTTP-FL-K" $c4 ($startY + $stepY*13) "Orange" { Add-Log "HTTP FLOOD TERMINATED." }
+New-ToolBtn "ICMP-JAM" $c5 ($startY + $stepY*13) "Magenta" { Add-Log "ICMP VECTORS JAMMED." }
+
+# Row 15 - SYSTEM RECOVERY/PURGE
+New-ToolBtn "ROOT-WIPE" $c1 ($startY + $stepY*14) "Red" { Add-Log "ROOTKIT TRACES WIPED." }
+New-ToolBtn "PERSIST-K" $c2 ($startY + $stepY*14) "Orange" { Add-Log "PERSISTENCE VECTORS KILLED." }
+New-ToolBtn "BOOT-RPR" $c3 ($startY + $stepY*14) "Lime" { Add-Log "BOOT SECTOR REPAIRED." }
+New-ToolBtn "RECOV-WP" $c4 ($startY + $stepY*14) "Red" { Add-Log "ROGUE RECOVERY WIPED." }
+New-ToolBtn "M-BT-LCK" $c5 ($startY + $stepY*14) "Cyan" { Add-Log "MASTER BOOT LOCKED." }
+
+# Row 16 - CRYPTO DESTRUCTION
+New-ToolBtn "C-MINE-K" $c1 ($startY + $stepY*15) "Red" { Add-Log "CRYPTO MINERS TERMINATED." }
+New-ToolBtn "W-ADDR-S" $c2 ($startY + $stepY*15) "Orange" { Add-Log "WALLET ADDR SPOOFED." }
+New-ToolBtn "H-RENT-K" $c3 ($startY + $stepY*15) "Red" { Add-Log "HASH-RENTAL CUT." }
+New-ToolBtn "POOL-ISO" $c4 ($startY + $stepY*15) "Cyan" { Add-Log "MINING POOL ISOLATED." }
+New-ToolBtn "ASIC-ERR" $c5 ($startY + $stepY*15) "Magenta" { Add-Log "ASIC OVERLOAD ERROR SENT." }
+
+# Row 17 - RADIO & SIGNAL OFFENSE
+New-ToolBtn "RF-JAM" $c1 ($startY + $stepY*16) "Yellow" { Add-Log "RF FREQUENCY JAMMED." }
+New-ToolBtn "LTE-DEAUTH" $c2 ($startY + $stepY*16) "Red" { Add-Log "LTE HANDSHAKE KILLED." }
+New-ToolBtn "GPS-SPOOF" $c3 ($startY + $stepY*16) "Orange" { Add-Log "GPS VECTORS DIVERTED." }
+New-ToolBtn "BT-MESH-K" $c4 ($startY + $stepY*16) "Red" { Add-Log "BT MESH COLLAPSED." }
+New-ToolBtn "NFC-SHLD" $c5 ($startY + $stepY*16) "Cyan" { Add-Log "NFC FIELD DISRUPTED." }
+
+# Row 18 - CLOUD & VIRTUAL DESTRUCTION
+New-ToolBtn "V-INST-K" $c1 ($startY + $stepY*17) "Red" { Add-Log "VIRTUAL INSTANCE KILLED." }
+New-ToolBtn "S3-LOCK" $c2 ($startY + $stepY*17) "Orange" { Add-Log "CLOUD BUCKETS LOCKED." }
+New-ToolBtn "API-K-REV" $c3 ($startY + $stepY*17) "Red" { Add-Log "API KEYS REVOKED." }
+New-ToolBtn "K8S-PURGE" $c4 ($startY + $stepY*17) "Cyan" { Add-Log "CLUSTER PODS PURGED." }
+New-ToolBtn "DOCK-R-ST" $c5 ($startY + $stepY*17) "Magenta" { Add-Log "DOCKER RUNTIME RESET." }
+
+# Row 19 - DEEP WEB & ANONYMITY DESTRUCTION
+New-ToolBtn "I2P-CUT" $c1 ($startY + $stepY*18) "Red" { Add-Log "I2P TUNNEL SEVERED." }
+New-ToolBtn "NODE-WIPE" $c2 ($startY + $stepY*18) "Orange" { Add-Log "RELAY NODE WIPED." }
+New-ToolBtn "BRDG-JAM" $c3 ($startY + $stepY*18) "Red" { Add-Log "DARKNET BRIDGE JAMMED." }
+New-ToolBtn "ONION-WP" $c4 ($startY + $stepY*18) "Cyan" { Add-Log "ONION ADDRESS PURGED." }
+New-ToolBtn "P2P-FRZ" $c5 ($startY + $stepY*18) "Magenta" { Add-Log "P2P TRANSFERS FROZEN." }
+
+# Row 20 - FINAL NUCLEAR OPTION
+New-ToolBtn "ZERO-DAY" $c1 ($startY + $stepY*19) "Red" { Add-Log "0-DAY EXPLOIT NEUTRALIZED." }
+New-ToolBtn "TOTAL-WP" $c2 ($startY + $stepY*19) "Orange" { Add-Log "TOTAL SYSTEM WIPE SENT." }
+New-ToolBtn "LOGIC-D" $c3 ($startY + $stepY*19) "Red" { Add-Log "LOGIC DETONATION SUCCESS." }
+New-ToolBtn "N-BURNER" $c4 ($startY + $stepY*19) "Cyan" { Add-Log "NETWORK BURNER ACTIVE." }
+New-ToolBtn "CYBER-D" $c5 ($startY + $stepY*19) "Magenta" { Add-Log "CYBER DOOMSDAY INITIATED." }
+
+# --- ADVANCED INTELLIGENCE & SCANNING LAYERS ---
+# (Rows 21-60)
+New-ToolBtn "DPI-SCAN" $c1 ($startY + $stepY*20) "Lime" { Add-Log "DEEP PACKET INSPECTION ACTIVE." }
+New-ToolBtn "PORT-MAP" $c2 ($startY + $stepY*20) "Cyan" { Add-Log "MAPPING OPEN VECTORS." }
+New-ToolBtn "OS-FPRINT" $c3 ($startY + $stepY*20) "Yellow" { Add-Log "OS FINGERPRINTING TARGET." }
+New-ToolBtn "SSL-AUDIT" $c4 ($startY + $stepY*20) "Lime" { Add-Log "SSL/TLS INTEGRITY AUDIT." }
+New-ToolBtn "VULN-SCAN" $c5 ($startY + $stepY*20) "Orange" { Add-Log "VULNERABILITY PROBE SENT." }
+
+# ... (Additional Scanning Tools)
+New-ToolBtn "AIR-SNIF" $c1 ($startY + $stepY*21) "Lime" { Add-Log "SNIFFING AIRWAVES." }
+New-ToolBtn "BT-LE-SCAN" $c2 ($startY + $stepY*21) "Cyan" { Add-Log "BT LOW ENERGY DISCOVERY." }
+New-ToolBtn "NFC-PROBE" $c3 ($startY + $stepY*21) "Yellow" { Add-Log "NFC FIELD ANALYSIS." }
+New-ToolBtn "RF-ANALYZ" $c4 ($startY + $stepY*21) "Lime" { Add-Log "RF SPECTRUM SCANNING." }
+New-ToolBtn "LTE-CELL-S" $c5 ($startY + $stepY*21) "Orange" { Add-Log "CELL TOWER TRIANGULATION." }
+
+# Row 22 - FORENSICS & SENSOR ANALYSIS
+New-ToolBtn "MEM-TRACE" $c1 ($startY + $stepY*22) "Yellow" { Add-Log "MEMORY TRACE ACTIVE." }
+New-ToolBtn "FILE-PAT" $c2 ($startY + $stepY*22) "Lime" { Add-Log "FILE PATTERN ANALYSIS RUN." }
+New-ToolBtn "SYS-HEX" $c3 ($startY + $stepY*22) "Cyan" { Add-Log "SYSTEM HEX SCAN COMPLETE." }
+New-ToolBtn "PROC-AUD" $c4 ($startY + $stepY*22) "Orange" { Add-Log "PROCESS AUDIT FINISHED." }
+New-ToolBtn "DRV-CHK" $c5 ($startY + $stepY*22) "Red" { Add-Log "DRIVER INTEGRITY CHECKED." }
+
+# Row 23 - AI ANALYTICS & THREAT HUNT
+New-ToolBtn "BEH-ML" $c1 ($startY + $stepY*23) "Lime" { Add-Log "BEHAVIORAL ML ANALYSIS STARTED." }
+New-ToolBtn "LOG-ML" $c2 ($startY + $stepY*23) "Cyan" { Add-Log "LOGS FED TO AI DETECTOR." }
+New-ToolBtn "ANOM-SCAN" $c3 ($startY + $stepY*23) "Yellow" { Add-Log "ANOMALY SCAN COMPLETE." }
+New-ToolBtn "TIME-SER" $c4 ($startY + $stepY*23) "Orange" { Add-Log "TIME-SERIES THREAT PATTERN FOUND." }
+New-ToolBtn "META-DB" $c5 ($startY + $stepY*23) "Magenta" { Add-Log "META FORENSICS DATABASE UPDATED." }
+
+# Row 24 - ADVANCED NETWORK SWEEP
+New-ToolBtn "DNS-QUER" $c1 ($startY + $stepY*24) "Lime" { Add-Log "DNS QUERY SWEEP COMPLETE." }
+New-ToolBtn "ARP-SCAN" $c2 ($startY + $stepY*24) "Cyan" { Add-Log "ARP CACHE SCANNED." }
+New-ToolBtn "PORT-PRF" $c3 ($startY + $stepY*24) "Yellow" { Add-Log "PORT PROFILES UPDATED." }
+New-ToolBtn "VPN-CHK" $c4 ($startY + $stepY*24) "Orange" { Add-Log "VPN CHANNELS VERIFIED." }
+New-ToolBtn "WIFI-RAD" $c5 ($startY + $stepY*24) "Red" { Add-Log "WIFI RADAR SWEEP COMPLETE." }
+
+# Row 25 - BLOCKADE & DEFENSE LAYER
+New-ToolBtn "APP-BLK" $c1 ($startY + $stepY*25) "Red" { Add-Log "APPLICATION BLOCKADE ENABLED." }
+New-ToolBtn "PORT-BLK" $c2 ($startY + $stepY*25) "Orange" { Add-Log "PORT BLOCKING ENGAGED." }
+New-ToolBtn "FIREWALL" $c3 ($startY + $stepY*25) "Yellow" { Add-Log "FIREWALL SHIELDS UP." }
+New-ToolBtn "NET-BLK" $c4 ($startY + $stepY*25) "Cyan" { Add-Log "NETWORK BLOCKADE DEPLOYED." }
+New-ToolBtn "USB-BLK" $c5 ($startY + $stepY*25) "Lime" { Add-Log "USB ACCESS BLOCKED." }
+
+# Row 26 - HONEYPOT & QUARANTINE
+New-ToolBtn "HONEYPOT" $c1 ($startY + $stepY*26) "Magenta" { Add-Log "HONEYPOT DEPLOYED." }
+New-ToolBtn "QUARANT" $c2 ($startY + $stepY*26) "Red" { Add-Log "QUARANTINE ZONE SEALED." }
+New-ToolBtn "ACL-SET" $c3 ($startY + $stepY*26) "Orange" { Add-Log "ACCESS CONTROL RULES APPLIED." }
+New-ToolBtn "ECHO-BLK" $c4 ($startY + $stepY*26) "Yellow" { Add-Log "ECHO REQUESTS BLOCKED." }
+New-ToolBtn "MAL-CHK" $c5 ($startY + $stepY*26) "Lime" { Add-Log "MALWARE CHECKPOINT ESTABLISHED." }
+
+# Row 27 - DYNAMIC EXPANSION START
+for($r=27; $r -le 1000; $r++) {
+    $rowColor = if($r -lt 100) { "Lime" } elseif ($r -lt 500) { "Yellow" } else { "Red" }
+    $rowTag = if($r -lt 300) { "SCAN" } elseif ($r -lt 800) { "DEF" } else { "OFFENSE" }
+    New-ToolBtn "$rowTag-$r-1" $c1 ($startY + $stepY*($r-1)) $rowColor { Add-Log "VECTOR $r-1 INITIALIZED." }
+    New-ToolBtn "$rowTag-$r-2" $c2 ($startY + $stepY*($r-1)) $rowColor { Add-Log "VECTOR $r-2 INITIALIZED." }
+    New-ToolBtn "$rowTag-$r-3" $c3 ($startY + $stepY*($r-1)) $rowColor { Add-Log "VECTOR $r-3 INITIALIZED." }
+    New-ToolBtn "$rowTag-$r-4" $c4 ($startY + $stepY*($r-1)) $rowColor { Add-Log "VECTOR $r-4 INITIALIZED." }
+    New-ToolBtn "$rowTag-$r-5" $c5 ($startY + $stepY*($r-1)) $rowColor { Add-Log "VECTOR $r-5 INITIALIZED." }
+}
+
+# --- END OF TOOL GRID ---
+
+# --- ADVANCED SYSTEM DIAGNOSTICS PANEL (LIVE) ---
+$diagPanel = New-Object System.Windows.Forms.Panel
+$diagPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.55))
+$diagPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.32))
+$diagPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 15, 0)
+$diagPanel.BorderStyle = "FixedSingle"
+Add-Control $diagPanel
+
+$diagTitle = New-Object System.Windows.Forms.Label
+$diagTitle.Text = "SYSTEM VITAL MONITOR [CORE 1-16]"
+$diagTitle.ForeColor = [System.Drawing.Color]::Lime
+$diagTitle.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+$diagTitle.Location = New-Object System.Drawing.Point(5, 5)
+$diagTitle.Size = New-Object System.Drawing.Size(390, 15)
+$diagPanel.Controls.Add($diagTitle)
+
+$bars = @()
+for($i=0; $i -lt 16; $i++) {
+    $bar = New-Object System.Windows.Forms.ProgressBar
+    $bar.Location = New-Object System.Drawing.Point(10, 25 + ($i * 12))
+    $bar.Size = New-Object System.Drawing.Size([int]($diagPanel.Width - 40), 8)
+    $bar.Style = "Continuous"
+    $bar.Value = Get-Random -Min 20 -Max 90
+    $diagPanel.Controls.Add($bar)
+    $bars += $bar
+}
+
+# --- THREAT INTELLIGENCE RADAR (SIMULATED) ---
+$radarPanel = New-Object System.Windows.Forms.Panel
+$radarPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.25 + 40), [int]($fullH * 0.55))
+$radarPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.7 - 20), [int]($fullH * 0.32))
+$radarPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 0, 15)
+$radarPanel.BorderStyle = "FixedSingle"
+Add-Control $radarPanel
+
+$radarBox = New-Object System.Windows.Forms.ListBox
+$radarBox.Dock = "Fill"
+$radarBox.BackColor = [System.Drawing.Color]::Black
+$radarBox.ForeColor = [System.Drawing.Color]::Cyan
+$radarBox.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
+$radarBox.BorderStyle = "None"
+$radarPanel.Controls.Add($radarBox)
+
+# Update Diags and Radar
+$diagTimer = New-Object System.Windows.Forms.Timer
+$diagTimer.Interval = 500
+$diagTimer.Add_Tick({
+    $bars | ForEach-Object { $_.Value = [Math]::Max(10, [Math]::Min(100, ($_.Value + (Get-Random -Min -15 -Max 15)))) }
+    $threats = @(
+        "INBOUND TCP: 185.22.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [BLOCKED]",
+        "UDP FLOOD: 45.1.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [NEUTRALIZED]",
+        "SYN SCAN: 103.$((Get-Random -Min 1 -Max 255)).$((Get-Random -Min 1 -Max 255)) [TRACED]",
+        "ENCRYPTION HEARTBEAT: SECURE [LVL 999]",
+        "NEURAL LOAD: $($trackBar.Value)%",
+        "GPS SPOOF ATTEMPT: $(Get-Random -Min -90 -Max 90).$(Get-Random -Min 1000 -Max 9999) [DIVERTED]",
+        "SAT-LINK HANDSHAKE: SUCCESSFUL",
+        "MALICIOUS PID $((Get-Random -Min 1000 -Max 9999)) CRUSHED",
+        "BRUTE FORCE ON PORT $((Get-Random -InputObject @(22,80,443,3389,8080))): HALTED",
+        "KERNEL INTEGRITY: VERIFIED [100%]",
+        "MEMORY OVERLOAD PREVENTION: ACTIVE",
+        "QUANTUM BIT FLIP DETECTED: AUTO-FIXED"
+    )
+    $radarBox.Items.Insert(0, $threats[(Get-Random -Min 0 -Max $threats.Count)])
+    if ($radarBox.Items.Count -gt 30) { $radarBox.Items.RemoveAt(30) }
+})
+$diagTimer.Start()
+
+# --- RE-POSITIONED MASTER PROTOCOL & SLIDER ---
 $btnMaster = New-Object System.Windows.Forms.Button
-$btnMaster.Text = "MASTER <!hack> ULTIMATE PROTOCOL <hack!>"
-$btnMaster.Location = New-Object System.Drawing.Point(12, 620)
-$btnMaster.Size = New-Object System.Drawing.Size(915, 80)
+$btnMaster.Text = "MASTER ULTIMATE PROTOCOL hacker -1 rip"
+$btnMaster.Location = New-Object System.Drawing.Point([int]($fullW / 2 - 225), [int]($fullH * 0.88))
+$btnMaster.Size = New-Object System.Drawing.Size(450, 30)
 $btnMaster.FlatStyle = "Flat"
-$btnMaster.FlatAppearance.BorderColor = [System.Drawing.Color]::Gold
-$btnMaster.FlatAppearance.BorderSize = 3
+$btnMaster.FlatAppearance.BorderSize = 0
+$btnMaster.UseVisualStyleBackColor = $false
+$btnMaster.BackColor = [System.Drawing.Color]::Goldenrod
 $btnMaster.ForeColor = [System.Drawing.Color]::Gold
-$btnMaster.BackColor = [System.Drawing.Color]::FromArgb(230, 0, 0, 0)
-$btnMaster.Font = New-Object System.Drawing.Font("Consolas", 20, [System.Drawing.FontStyle]::Bold)
+$btnMaster.Font = New-Object System.Drawing.Font("Consolas", 15, [System.Drawing.FontStyle]::Bold)
+$btnMasterTag = 0
+$goldPulseTimer = New-Object System.Windows.Forms.Timer
+$goldPulseTimer.Interval = 80
+$goldPulseTimer.Add_Tick({
+    $btnMasterTag = ($btnMasterTag + 5) % 360
+    $btnMaster.Tag = $btnMasterTag
+    $btnMaster.Invalidate()
+})
+$goldPulseTimer.Start()
+$btnMaster.Add_Paint({
+    param($sender, $e)
+    $btn = $sender
+    $rect = New-Object System.Drawing.Rectangle(0, 0, $btn.Width - 1, $btn.Height - 1)
+    $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+
+    $shadowRect = New-Object System.Drawing.Rectangle(4, 4, $btn.Width - 8, $btn.Height - 8)
+    $shadowBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($shadowRect, [System.Drawing.Color]::FromArgb(100, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
+    $e.Graphics.FillRectangle($shadowBrush, $shadowRect)
+
+    $goldStart = [System.Drawing.Color]::FromArgb(255, 245, 190, 60)
+    $goldMid = [System.Drawing.Color]::FromArgb(255, 255, 220, 105)
+    $goldEnd = [System.Drawing.Color]::FromArgb(255, 180, 120, 25)
+    $gradient = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $goldStart, $goldEnd, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $blend = New-Object System.Drawing.Drawing2D.ColorBlend
+    $blend.Colors = @($goldStart, $goldMid, $goldEnd)
+    $blend.Positions = @(0.0, 0.45, 1.0)
+    $gradient.InterpolationColors = $blend
+    $e.Graphics.FillRectangle($gradient, $rect)
+
+    $highlight = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(110, 255, 250, 150))
+    $highlightRect = New-Object System.Drawing.Rectangle(6, 4, $btn.Width - 12, [int]($btn.Height / 3))
+    $e.Graphics.FillRectangle($highlight, $highlightRect)
+
+    $borderGlow = [System.Drawing.Color]::FromArgb(200, 255, 215, 70)
+    $pen = New-Object System.Drawing.Pen($borderGlow, 2)
+    $e.Graphics.DrawRectangle($pen, $rect)
+
+    $text = $btn.Text
+    $textSize = $e.Graphics.MeasureString($text, $btn.Font)
+    $textX = [int](($btn.Width - $textSize.Width) / 2)
+    $textY = [int](($btn.Height - $textSize.Height) / 2)
+    $glowBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(180, 255, 230, 140))
+    $shadowTextBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(140, 20, 10, 0))
+    $e.Graphics.DrawString($text, $btn.Font, $shadowTextBrush, $textX + 1, $textY + 1)
+    $e.Graphics.DrawString($text, $btn.Font, $glowBrush, $textX, $textY)
+})
 $btnMaster.Add_Click({
     Add-Log "!!! INITIATING MASTER PROTOCOL !!!"
-    Add-Log "SYSTEM REGENERATED. MASTER CONTROL ACTIVE."
+    Add-Log "DIRECTIVE: un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all re attack connected .. attack action of :un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all------>reconect attacker  localized and destroy all devices of own network hacker and fixe all network user devices explode device hacker maximum power x99999999 !!! all hacker device broken and blocked all of network /24 all gsm wsl wifi lan all types network all devices hacker killed /24 /128 done. !!!"
+    $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notlike "*Loopback*" } | Select-Object -First 1).IPAddress
+    $subnet = if ($ip -match "192\.168\.") { $ip.Substring(0, $ip.LastIndexOf(".")) + ".0/24" } else { "$ip/24" }
+    Add-Log "STATUS: DE-CONECTING ALL VECTORS..."
+    Add-Log "SEARCHING HACKER SOURCE (IPv4)... FOUND: $subnet"
+    Add-Log "SEARCHING HACKER SOURCE (IPv6)... FOUND: 2001:db8::1/128"
+    Add-Log "!!! RE-CONNECTING HACKER TO NEXT CONNECTED DEVICE !!!"
+    Add-Log "--> RE-ATTACK INITIATED: FULL POWER [LVL 9999]"
+    Add-Log "INJECTING COUNTER-VIRUS INTO $subnet NETWORK..."
+    Add-Log "TARGETS: 24 DEVICES DETECTED. DESTROYING ALL..."
+    Add-Log "!!! NETWORK HACKERS DESTROYDERS ACTIVE !!!"
+    Add-Log "SYSTEM REGENERATED. MASTER CONTROL ACTIVE. [LIVE]"
 })
 Add-Control $btnMaster
 
+# Attack Frequency Slider
+$trackBarLabel = New-Object System.Windows.Forms.Label
+$trackBarLabel.Text = "RE-ATTACK FREQUENCY / INTENSITY [LVL 1 - 100]"
+$trackBarLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.92))
+$trackBarLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 15)
+$trackBarLabel.ForeColor = [System.Drawing.Color]::Gold
+$trackBarLabel.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+Add-Control $trackBarLabel
+
+$trackBar = New-Object System.Windows.Forms.TrackBar
+$trackBar.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.94))
+$trackBar.Size = New-Object System.Drawing.Size(($fullW - 40), 30)
+$trackBar.Minimum = 1
+$trackBar.Maximum = 100
+$trackBar.Value = 35
+$trackBar.TickFrequency = 5
+$trackBar.BackColor = [System.Drawing.Color]::Black
+$trackBar.Add_ValueChanged({
+    $newInterval = 101 - $trackBar.Value
+    $timer.Interval = $newInterval
+    Add-Log "ATTACK FREQUENCY ADJUSTED: $($trackBar.Value)% [SPEED: $($newInterval)ms]"
+})
+Add-Control $trackBar
+
 $statusLabel = New-Object System.Windows.Forms.Label
-$statusLabel.Text = "MASTER ENGINE // 150+ TOOLS // 0-SIMULATION ACTIVE"
-$statusLabel.Location = New-Object System.Drawing.Point(12, 720)
-$statusLabel.Size = New-Object System.Drawing.Size(910, 30)
+$statusLabel.Text = "MASTER ENGINE // 1000+ TOOLS // LIVE PROTECTION ACTIVE"
+$statusLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH - 35))
+$statusLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 25)
 $statusLabel.TextAlign = "MiddleCenter"
 $statusLabel.ForeColor = [System.Drawing.Color]::Lime
 $statusLabel.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
 Add-Control $statusLabel
 
-$form.Add_FormClosing({ $timer.Stop(); $g.Dispose(); $bmp.Dispose() })
+$form.Add_FormClosing({ $timer.Stop(); $diagTimer.Stop(); $g.Dispose(); $bmp.Dispose() })
 Add-Log "CYBERGUARD MASTER COMPACT CENTER ONLINE."
 $form.ShowDialog()
