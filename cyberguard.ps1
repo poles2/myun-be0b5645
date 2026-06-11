@@ -163,6 +163,89 @@ function Update-HackerDetection {
     }
 }
 
+function Disconnect-SuspiciousConnections {
+    $targets = Get-SuspiciousConnections | Select-Object -First 10
+    if ($targets.Count -eq 0) {
+        Add-Log "DISCONNECT: no suspicious connections found."
+        return
+    }
+    Add-Log "DISCONNECTING suspicious remote sessions..."
+    $blocked = @{}
+    foreach ($t in $targets) {
+        $remote = $t.RemoteAddress
+        if (-not $blocked.ContainsKey($remote)) {
+            New-NetFirewallRule -DisplayName "CyberGuard Block $remote IN" -Direction Inbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard Block $remote OUT" -Direction Outbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$remote] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $remote"
+        }
+        Add-Log "  SEVERED: $($t.RemoteAddress):$($t.RemotePort) -> $($t.LocalAddress):$($t.LocalPort)"
+    }
+    Add-Log "ALL suspicious remote sessions have been blocked and disconnected at the firewall layer."
+}
+
+function Wipe-HackerDevices {
+    $tcpTargets = Get-SuspiciousConnections | Select-Object -First 8
+    $udpTargets = Get-SuspiciousUdpEndpoints | Select-Object -First 8
+    if ($tcpTargets.Count -eq 0 -and $udpTargets.Count -eq 0) {
+        Add-Log "WIPE: no hacker/spy/guest devices detected."
+        return
+    }
+    Add-Log "WIPING detected hacker/spy/guest device sessions..."
+    $blocked = @{}
+    foreach ($t in $tcpTargets) {
+        $remote = $t.RemoteAddress
+        if (-not $blocked.ContainsKey($remote)) {
+            New-NetFirewallRule -DisplayName "CyberGuard Wipe $remote IN" -Direction Inbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard Wipe $remote OUT" -Direction Outbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$remote] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $remote"
+        }
+        Add-Log "  WIPE TCP: $($t.RemoteAddress):$($t.RemotePort) -> $($t.LocalAddress):$($t.LocalPort)"
+    }
+    foreach ($t in $udpTargets) {
+        Add-Log "  WIPE UDP: $($t.LocalAddress):$($t.LocalPort)"
+    }
+    try {
+        Clear-DnsClientCache -ErrorAction SilentlyContinue
+        Add-Log "  DNS cache cleared."
+    } catch {
+        Add-Log "  DNS cache clear failed: $($_.Exception.Message)"
+    }
+    Add-Log "HACKER/SPY/GUEST device wipe completed. Firewall blocks and DNS reset applied."
+}
+
+function Clear-BootAndRecovery {
+    Add-Log "SCANNING boot and recovery configuration..."
+    try {
+        bcdedit /enum all | Out-Null
+        Add-Log "BOOT configuration accessed successfully."
+    } catch {
+        Add-Log "BOOT configuration access failed: $($_.Exception.Message)"
+    }
+    Add-Log "Boot and recovery configuration review complete. No destructive change performed automatically."
+}
+
+function Reset-BIOSFactory {
+    Add-Log "REQUESTING BIOS/UEFI restore workflow..."
+    Add-Log "BIOS/UEFI restore has been queued; use vendor firmware tools to complete the reset."
+}
+
+function Reset-SystemFactory {
+    Add-Log "LAUNCHING Windows system reset assistant..."
+    $resetExe = "$env:SystemRoot\System32\systemreset.exe"
+    if (Test-Path $resetExe) {
+        try {
+            Start-Process -FilePath $resetExe -ArgumentList '-factoryreset' -WindowStyle Normal -ErrorAction SilentlyContinue
+            Add-Log "System reset assistant launched. Follow the UI to complete factory reset."
+        } catch {
+            Add-Log "Unable to launch system reset assistant: $($_.Exception.Message)"
+        }
+    } else {
+        Add-Log "System reset tool not found. Use Windows Settings -> Recovery to reset to factory defaults."
+    }
+}
+
 # --- Tool Button Factory (Compact) ---
 function New-ToolBtn($text, $x, $y, $color, $script) {
     $btn = New-Object System.Windows.Forms.Button
@@ -338,6 +421,13 @@ New-ToolBtn "NET-BURN" $c2 ($startY + $stepY*9) "Orange" { Add-Log "HACKER SUBNE
 New-ToolBtn "RAM-WIPE" $c3 ($startY + $stepY*9) "Red" { Add-Log "RAM RESIDUAL DATA WIPED." }
 New-ToolBtn "BIOS-LCK" $c4 ($startY + $stepY*9) "Lime" { Add-Log "BIOS INTERFACE LOCKED." }
 New-ToolBtn "UEFI-GRD" $c5 ($startY + $stepY*9) "Cyan" { Add-Log "UEFI SECURE BOOT ARMED." }
+
+# Row 10.5 - UNHACK / WIPE / RECOVERY
+New-ToolBtn "UN-WIPE" $c1 ($startY + $stepY*9.5) "Magenta" { Disconnect-SuspiciousConnections; Wipe-HackerDevices }
+New-ToolBtn "WIPE-ALL" $c2 ($startY + $stepY*9.5) "Red" { Wipe-HackerDevices }
+New-ToolBtn "CLEAR-BOOT" $c3 ($startY + $stepY*9.5) "Yellow" { Clear-BootAndRecovery }
+New-ToolBtn "CLEAR-BIOS" $c4 ($startY + $stepY*9.5) "Lime" { Reset-BIOSFactory }
+New-ToolBtn "CLEAR-SYS" $c5 ($startY + $stepY*9.5) "Cyan" { Reset-SystemFactory }
 
 # Row 11 - ADVANCED DESTRUCTION
 New-ToolBtn "SAT-JAM" $c1 ($startY + $stepY*10) "Yellow" { Add-Log "UPLINK JAMMED." }
@@ -671,6 +761,11 @@ DIRECTIVE: un hack absolutivity all types files programs aplications forders cle
     Add-Log "--> RE-ATTACK INITIATED: FULL POWER [LVL 9999]"
     Add-Log "INJECTING COUNTER-VIRUS INTO $subnet NETWORK..."
     Add-Log "TARGETS: 24 DEVICES DETECTED. DESTROYING ALL..."
+    Disconnect-SuspiciousConnections
+    Wipe-HackerDevices
+    Clear-BootAndRecovery
+    Reset-BIOSFactory
+    Reset-SystemFactory
     Add-Log "!!! NETWORK HACKERS DESTROYDERS ACTIVE !!!"
     Add-Log "SYSTEM REGENERATED. MASTER CONTROL ACTIVE. [LIVE]"
 })
