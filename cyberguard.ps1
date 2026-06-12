@@ -69,7 +69,7 @@ $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.Fon
 $logBox.BorderStyle = "FixedSingle"
 Add-Control $logBox
 
-function Trim-Log {
+function Clear-Log () {
     $maxLines = 120
     if ($logBox.Lines.Count -gt $maxLines) {
         $logBox.Text = ($logBox.Lines[-$maxLines..-1] -join "`r`n")
@@ -83,7 +83,7 @@ function Add-Log($msg) {
     $logBox.AppendText(" [DECRYPTED] > [$timestamp] $msg`r`n")
     $logBox.SelectionStart = $logBox.Text.Length
     $logBox.ScrollToCaret()
-    Trim-Log
+    Clear-Log
 }
 
 function Get-NetworkInterfaces {
@@ -147,7 +147,7 @@ function Read-InputBox {
     return $null
 }
 
-function Track-HackerByMac {
+function Get-HackerByMac {
     Add-Log 'MAC TRACK: starting hacker trace by MAC address...'
     $mac = Read-InputBox -Message 'Wpisz MAC adres hakera:' -Title 'TRACK HACKER BY MAC' -Default ''
     if (-not $mac) {
@@ -188,7 +188,41 @@ function Track-HackerByMac {
     }
 }
 
-function Is-ValidNetworkAddress {
+function Resolve-IPv4ToMAC {
+    Add-Log 'IP->MAC: resolving MAC address from IPv4...'
+    $ip = Read-InputBox -Message 'Wpisz adres IPv4:' -Title 'IP4 TO MAC' -Default ''
+    if (-not $ip) {
+        Add-Log 'IP->MAC: cancelled or no IP provided.'
+        return
+    }
+
+    if (-not ($ip -match '^(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)$')) {
+        Add-Log "IP->MAC: nieprawidłowy adres IPv4: $ip"
+        return
+    }
+
+    $neighbors = Get-NetNeighbor -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -eq $ip -and $_.LinkLayerAddress }
+
+    if ($neighbors.Count -gt 0) {
+        foreach ($neighbor in $neighbors) {
+            Add-Log "IP->MAC: $ip => $($neighbor.LinkLayerAddress) on $($neighbor.InterfaceAlias) [State=$($neighbor.State)]"
+        }
+        return
+    }
+
+    $arpMatches = arp -a | Select-String -Pattern "\b$ip\b"
+    if ($arpMatches.Count -gt 0) {
+        foreach ($line in $arpMatches) {
+            Add-Log "IP->MAC: ARP cache => $($line.Line.Trim())"
+        }
+        return
+    }
+
+    Add-Log "IP->MAC: MAC address for $ip nie znaleziono w lokalnym buforze ARP ani tablicy sąsiedztwa."
+}
+
+function Test-NetworkAddress {
     param($address)
     if (-not $address) { return $false }
     if ($address -in @('0.0.0.0','::','::1')) { return $false }
@@ -287,12 +321,12 @@ function Get-SuspiciousRatProcesses {
         Select-Object Id, ProcessName, Path
 }
 
-function Scan-RATs {
+function Find-RATs {
     Add-Log "RAT SCAN: checking remote administration and backdoor activity..."
     $ratProcesses = Get-SuspiciousRatProcesses
     $ratConnections = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
         Where-Object {
-            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            (Test-NetworkAddress $_.RemoteAddress) -and
             ($_.RemotePort -in 3389, 5900, 5800, 5555, 6666, 8080, 8443, 9000, 9001, 9002)
         }
     if ($ratProcesses.Count -eq 0 -and $ratConnections.Count -eq 0) {
@@ -352,7 +386,7 @@ function Show-AllProcesses {
     Add-Log "PROCESS LIST: completed. Total processes: $processCount"
 }
 
-function Wipe-HackerDevices {
+function Clear-HackerDevices {
     $tcpTargets = Get-SuspiciousConnections | Select-Object -First 8
     $udpTargets = Get-SuspiciousUdpEndpoints | Select-Object -First 8
     if ($tcpTargets.Count -eq 0 -and $udpTargets.Count -eq 0) {
@@ -541,7 +575,7 @@ New-ToolBtn "MITM" $c5 ($startY + $stepY*2) "Red" { Add-Log "MITM SEVERED." }
 
 # Row 4
 New-ToolBtn "ANTI-SPY" $c1 ($startY + $stepY*3) "Magenta" { Add-Log "SCREEN SECURED." }
-New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Track-HackerByMac }
+New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Get-HackerByMac }
 New-ToolBtn "ID-MASK" $c3 ($startY + $stepY*3) "Lime" { Add-Log "ID HIDDEN." }
 New-ToolBtn "BIOS" $c4 ($startY + $stepY*3) "Lime" { Add-Log "BIOS OK." }
 New-ToolBtn "DETECT" $c5 ($startY + $stepY*3) "Red" {
@@ -601,6 +635,7 @@ New-ToolBtn "CLEAR-SYS" $c5 ($startY + $stepY*9.5) "Cyan" { Reset-SystemFactory 
 New-ToolBtn "RAT-SCAN" $c1 ($startY + $stepY*10.75) "Yellow" { Scan-RATs }
 New-ToolBtn "RAT-DISC" $c2 ($startY + $stepY*10.75) "Red" { Disconnect-RATSessions }
 New-ToolBtn "ALL-PROC" $c3 ($startY + $stepY*10.75) "Yellow" { Show-AllProcesses }
+New-ToolBtn "IP->MAC" $c4 ($startY + $stepY*10.75) "Cyan" { Resolve-IPv4ToMAC }
 
 # Row 11 - ADVANCED DESTRUCTION
 New-ToolBtn "SAT-JAM" $c1 ($startY + $stepY*10) "Yellow" { Add-Log "UPLINK JAMMED." }
@@ -882,8 +917,8 @@ $goldPulseTimer.Add_Tick({
 })
 $goldPulseTimer.Start()
 $btnMaster.Add_Paint({
-    param($sender, $e)
-    $btn = $sender
+    param($paintSender, $e)
+    $btn = $paintSender
     $rect = New-Object System.Drawing.Rectangle(0, 0, $btn.Width - 1, $btn.Height - 1)
     $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
