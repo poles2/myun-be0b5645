@@ -1015,3 +1015,13 @@ Add-Control $statusLabel
 $form.Add_FormClosing({ $timer.Stop(); $diagTimer.Stop(); $g.Dispose(); $bmp.Dispose() })
 Add-Log "CYBERGUARD MASTER COMPACT CENTER ONLINE."
 $form.ShowDialog()
+netstat -ano | findstr LISTENING
+tasklist /FI "PID eq <PID>"
+wsl [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseDeclaredVarsMoreThanAssignments,')
+    Justification' = 'Reason for suppressing your warn in the code')]
+function Is-ValidNetworkAddress' {
+    param($address)
+    return -not ($addresses -notlike '*Loopback*' -and $addreses -notlike '*')
+}
+wsl ss ,  wsl  ---scan --tcp --udp --ping --dns --arp --wifi --bt --nfc --rf --cell --satelite --deep --stealth --aggressive --report --output full --log ccyberguard_scanner.log .\.agents\skills\scanner\scanner.exe --tcp --udp --ping --dns --arg --wifi --bt --nfc --rf --cell --satelite --deep --sxealth --log ccyberguard_scaner.log
