@@ -98,6 +98,96 @@ function Get-NetworkInterfaces {
         Select-Object InterfaceAlias, IPAddress, AddressFamily, PrefixLength
 }
 
+function Read-InputBox {
+    param(
+        [string]$Message,
+        [string]$Title,
+        [string]$Default = ''
+    )
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = $Title
+    $form.Size = New-Object System.Drawing.Size(420, 150)
+    $form.StartPosition = 'CenterParent'
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+    $form.ShowIcon = $false
+    $form.TopMost = $true
+
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = $Message
+    $label.AutoSize = $true
+    $label.Location = New-Object System.Drawing.Point(10, 10)
+    $form.Controls.Add($label)
+
+    $textBox = New-Object System.Windows.Forms.TextBox
+    $textBox.Size = New-Object System.Drawing.Size(380, 20)
+    $textBox.Location = New-Object System.Drawing.Point(10, 35)
+    $textBox.Text = $Default
+    $form.Controls.Add($textBox)
+
+    $okButton = New-Object System.Windows.Forms.Button
+    $okButton.Text = 'OK'
+    $okButton.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $okButton.Location = New-Object System.Drawing.Point(220, 70)
+    $form.Controls.Add($okButton)
+
+    $cancelButton = New-Object System.Windows.Forms.Button
+    $cancelButton.Text = 'Cancel'
+    $cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $cancelButton.Location = New-Object System.Drawing.Point(300, 70)
+    $form.Controls.Add($cancelButton)
+
+    $form.AcceptButton = $okButton
+    $form.CancelButton = $cancelButton
+
+    if ($form.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+        return $textBox.Text
+    }
+    return $null
+}
+
+function Track-HackerByMac {
+    Add-Log 'MAC TRACK: starting hacker trace by MAC address...'
+    $mac = Read-InputBox -Message 'Wpisz MAC adres hakera:' -Title 'TRACK HACKER BY MAC' -Default ''
+    if (-not $mac) {
+        Add-Log 'MAC TRACK: cancelled or no MAC provided.'
+        return
+    }
+
+    $normalizedMac = $mac.ToUpper() -replace '[^0-9A-F]', '-'
+    Add-Log "MAC TRACK: normalized address $normalizedMac"
+
+    $neighbors = Get-NetNeighbor -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.LinkLayerAddress -and
+            $_.LinkLayerAddress.ToUpper() -eq $normalizedMac
+        }
+
+    if (@($neighbors).Count -eq 0) {
+        Add-Log 'MAC TRACK: no ARP neighbor entry found in local cache.'
+        $arpMatches = arp -a | Select-String -Pattern $normalizedMac
+        if (@($arpMatches).Count -gt 0) {
+            foreach ($line in $arpMatches) {
+                Add-Log "  ARP MATCH: $($line.Line.Trim())"
+            }
+        } else {
+            Add-Log 'MAC TRACK: no matching ARP entries found. Possibly remote or out of local subnet.'
+        }
+    } else {
+        foreach ($neighbor in @($neighbors)) {
+            Add-Log "  DEVICE FOUND: Interface=$($neighbor.InterfaceAlias) IP=$($neighbor.IPAddress) State=$($neighbor.State) MAC=$($neighbor.LinkLayerAddress)"
+            if ($neighbor.IPAddress) {
+                $related = Get-NetTCPConnection -ErrorAction SilentlyContinue |
+                    Where-Object { $_.RemoteAddress -eq $neighbor.IPAddress -or $_.LocalAddress -eq $neighbor.IPAddress }
+                foreach ($c in $related | Select-Object -First 8) {
+                    Add-Log "    CONNECTION: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) [$($c.State)]"
+                }
+            }
+        }
+    }
+}
+
 function Is-ValidNetworkAddress {
     param($address)
     if (-not $address) { return $false }
@@ -182,6 +272,84 @@ function Disconnect-SuspiciousConnections {
         Add-Log "  SEVERED: $($t.RemoteAddress):$($t.RemotePort) -> $($t.LocalAddress):$($t.LocalPort)"
     }
     Add-Log "ALL suspicious remote sessions have been blocked and disconnected at the firewall layer."
+}
+
+function Get-SuspiciousRatProcesses {
+    $ratNames = @(
+        'teamviewer', 'anydesk', 'ammyy', 'splashtop', 'dameware', 'go2assist', 'joinme',
+        'logmein', 'bomgar', 'remoteassistant', 'chrome_remote_desktop_host', 'tv_w32', 'tv_x64', 'amsvc'
+    )
+    Get-Process -ErrorAction SilentlyContinue |
+        Where-Object {
+            $name = $_.ProcessName.ToLower()
+            $ratNames -contains $name -or $name -match 'remote|assist|viewer|desktop|splashtop|anydesk|teamviewer|ammyy|dameware|logmein|remoteaccess'
+        } |
+        Select-Object Id, ProcessName, Path
+}
+
+function Scan-RATs {
+    Add-Log "RAT SCAN: checking remote administration and backdoor activity..."
+    $ratProcesses = Get-SuspiciousRatProcesses
+    $ratConnections = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object {
+            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            ($_.RemotePort -in 3389, 5900, 5800, 5555, 6666, 8080, 8443, 9000, 9001, 9002)
+        }
+    if ($ratProcesses.Count -eq 0 -and $ratConnections.Count -eq 0) {
+        Add-Log "  RAT SCAN: no suspicious remote admin processes or sessions found."
+        return @{ Processes = $ratProcesses; Connections = $ratConnections }
+    }
+    if ($ratProcesses.Count -gt 0) {
+        foreach ($p in $ratProcesses) {
+            Add-Log "  RAT PROCESS: $($p.ProcessName) PID $($p.Id) Path=$($p.Path)"
+        }
+    }
+    if ($ratConnections.Count -gt 0) {
+        foreach ($c in $ratConnections | Select-Object -First 8) {
+            Add-Log "  RAT SESSION: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort)"
+        }
+    }
+    return @{ Processes = $ratProcesses; Connections = $ratConnections }
+}
+
+function Disconnect-RATSessions {
+    $scan = Scan-RATs
+    if ($scan.Processes.Count -eq 0 -and $scan.Connections.Count -eq 0) {
+        Add-Log "RAT DISCONNECT: nothing to disconnect."
+        return
+    }
+    Add-Log "RAT DISCONNECT: terminating suspicious RAT processes and blocking remote sessions..."
+    $scan.Processes | ForEach-Object {
+        try {
+            Stop-Process -Id $_.Id -Force -ErrorAction Stop
+            Add-Log "  PROCESS STOPPED: $($_.ProcessName) PID $($_.Id)"
+        } catch {
+            Add-Log "  PROCESS STOP FAILED: $($_.ProcessName) PID $($_.Id) - $($_.Exception.Message)"
+        }
+    }
+    $blocked = @{}
+    foreach ($c in $scan.Connections | Select-Object -First 10) {
+        if (-not $blocked.ContainsKey($c.RemoteAddress)) {
+            New-NetFirewallRule -DisplayName "CyberGuard RAT Block $($c.RemoteAddress) IN" -Direction Inbound -RemoteAddress $c.RemoteAddress -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard RAT Block $($c.RemoteAddress) OUT" -Direction Outbound -RemoteAddress $c.RemoteAddress -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$c.RemoteAddress] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $($c.RemoteAddress)"
+        }
+        Add-Log "  SESSION TERMINATED: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort)"
+    }
+    Add-Log "RAT DISCONNECT: RAT sessions blocked and suspicious processes terminated."
+}
+
+function Show-AllProcesses {
+    Add-Log "PROCESS LIST: enumerating all active processes..."
+    Get-Process -ErrorAction SilentlyContinue |
+        Sort-Object ProcessName |
+        ForEach-Object {
+            $wsMb = [math]::Round($_.WorkingSet / 1MB, 2)
+            Add-Log "  PID $($_.Id) $($_.ProcessName) Threads:$($_.Threads.Count) WS:${wsMb}MB"
+        }
+    $processCount = (Get-Process -ErrorAction SilentlyContinue | Measure-Object).Count
+    Add-Log "PROCESS LIST: completed. Total processes: $processCount"
 }
 
 function Wipe-HackerDevices {
@@ -373,7 +541,7 @@ New-ToolBtn "MITM" $c5 ($startY + $stepY*2) "Red" { Add-Log "MITM SEVERED." }
 
 # Row 4
 New-ToolBtn "ANTI-SPY" $c1 ($startY + $stepY*3) "Magenta" { Add-Log "SCREEN SECURED." }
-New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Add-Log "MAC CLOAKED." }
+New-ToolBtn "MAC" $c2 ($startY + $stepY*3) "Cyan" { Track-HackerByMac }
 New-ToolBtn "ID-MASK" $c3 ($startY + $stepY*3) "Lime" { Add-Log "ID HIDDEN." }
 New-ToolBtn "BIOS" $c4 ($startY + $stepY*3) "Lime" { Add-Log "BIOS OK." }
 New-ToolBtn "DETECT" $c5 ($startY + $stepY*3) "Red" {
@@ -428,6 +596,11 @@ New-ToolBtn "WIPE-ALL" $c2 ($startY + $stepY*9.5) "Red" { Wipe-HackerDevices }
 New-ToolBtn "CLEAR-BOOT" $c3 ($startY + $stepY*9.5) "Yellow" { Clear-BootAndRecovery }
 New-ToolBtn "CLEAR-BIOS" $c4 ($startY + $stepY*9.5) "Lime" { Reset-BIOSFactory }
 New-ToolBtn "CLEAR-SYS" $c5 ($startY + $stepY*9.5) "Cyan" { Reset-SystemFactory }
+
+# Row 10.75 - RAT SCAN / DISCONNECT
+New-ToolBtn "RAT-SCAN" $c1 ($startY + $stepY*10.75) "Yellow" { Scan-RATs }
+New-ToolBtn "RAT-DISC" $c2 ($startY + $stepY*10.75) "Red" { Disconnect-RATSessions }
+New-ToolBtn "ALL-PROC" $c3 ($startY + $stepY*10.75) "Yellow" { Show-AllProcesses }
 
 # Row 11 - ADVANCED DESTRUCTION
 New-ToolBtn "SAT-JAM" $c1 ($startY + $stepY*10) "Yellow" { Add-Log "UPLINK JAMMED." }
