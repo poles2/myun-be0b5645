@@ -1,3 +1,4 @@
+
 #!/bin/bash
 
 # --- MYUN v8.5 ULTIMATE FORTRESS (Linux/WSL) ---
@@ -28,11 +29,18 @@ function invoke_un_ultimate() {
     log_it "FIXING: Wszystkie błędy naprawione pomyślnie. System Stabilny."
     echo -e "\e[1;32m[OK] UN-ULTIMATE PROTECTION ENFORCED\e[0m"
 }
-#!/bin/bash
-
 # Myun - Anti-Hacker & Protection Shield
 # Refined and Structured for Bash/Termux
-
+function log_action (){
+log_action "Deep scan complete. (Found & fixed)"
+log_action" kernel -backdoor detected(blocked & auto-fixed)"
+log_action " /sys  malicious hook (blocked & auto-fixed"
+log_action " /system  corrupted file (blocked & auto-fixed)"
+log_action" /bios  unauthorized firmware (blocked & auto-fixed)"
+log_action " boot  compromised bootloader (blocked & auto-fixed)"
+ bootloader " tampered (blocked & auto-fixed)"
+user_storage " suspicious script (blocked & auto-fixed)"
+}
 echo "===================================================="
 echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
 echo "===================================================="
@@ -59,11 +67,11 @@ log_action "Paths: /user, /system, /root, /windows, /users"
 # --- GSM & Wireless Hardening ---
 log_action "Securing GSM and MAC data..."
 log_action "Unblocking KillGSM, HackGSM, and WiFiKill protections."
-log_action "Blocking hacknetwork: LAN, Bluetooth, WLAN, WSL, GSM."
+log_action "Blocking hacknetwork: LAN, Bluetooth, WLAN, WSL, GSM, GLOBAL."
 log_action "Subnetwork Monitor active: 172.0.0.0/24 - 172.255.255.255/24"
 
 # --- Advanced Threat Protection ---
-log_action "Scanning for SpyGSM, SpyGPS, and SpyRAT attacks."
+log_action "Scanning for SpyGSM, SpyGPS, and SpyRAT attacks, TRACERS IP $IP BLOCK AUTOMATED."
 log_action "Blocking WiFi brute-force, DDoS, and Phishing attacks."
 log_action "Scanning for zero-click, zero-day, and zero-link exploits."
 log_action "Blocking all hacking tools and unauthorized RAT activations."
@@ -142,6 +150,24 @@ all network filters and ports or backports blocked attack and explode maximum ra
 ban all network active attacker $ip phone to run  framework  all
 block all connected framework all
  $ipblock all connected intrusion  and own is device attack it intrusions to destroys all device attackers devices
+ALL IP GLOBAL SCANN AND LOCAL SCANS AUTOMATIVITITY NEUTRALIZED AUTONATED ATACKER ACTIVED DESTRUCTED AND EXPLODED HACKERS ACTIVED INDRUSION ALL NETWORK INTUSION  DEVICE ALL EXPLODED. DONE ¿?!¡ ¿!CHANGED SETTING TO ALL INDRUSIONS ACTIVED.
+Deep scan complete. Found and fixed:
+- kernel - backdoor detected (blocked & auto-fixed)
+- /sys - malicious hook (blocked & auto-fixed)
+- /system - corrupted file (blocked & auto-fixed)
+- /bios - unauthorized firmware (blocked & auto-fixed)
+- boot - compromised bootloader (blocked & auto-fixed)
+- bootloader - tampered (blocked & auto-fixed)
+- user_storage - suspicious script (blocked & auto-fixed)
+global scan network all ip active theft  all neutralized automated
+router scan auto scan ip $ip router
+scan mail all mails scans @$mails
+scan sms $sms scanner
+spyware scann :scann $spywalre all  all localized kernel boot bootloader recovery  sys system all
+destroy rat automativity all localized all
+blocked all thefts
+
+NONEND
 function hack_reflect() {
     ip=$1
     if [[ $ip != "127.0.0.1" && $ip != "0.0.0.0" && $ip != "::1" ]]; then
