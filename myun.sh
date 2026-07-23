@@ -38,8 +38,12 @@ log_action " /sys  malicious hook (blocked & auto-fixed"
 log_action " /system  corrupted file (blocked & auto-fixed)"
 log_action" /bios  unauthorized firmware (blocked & auto-fixed)"
 log_action " boot  compromised bootloader (blocked & auto-fixed)"
- bootloader " tampered (blocked & auto-fixed)"
-user_storage " suspicious script (blocked & auto-fixed)"
+log_action " bootloader  tampered (blocked & auto-fixed)"
+log_action "user_storage spicious script (blocked & auto-fixed)"
+log_action "terminated all terminals remote all  control actived 'hacker' of network local ,local network scan nonstop and terminated  atackers atackers ist  must actived  theft   scans and atack scan or block all  $ip =local =wlan scan =>192,172,10,5,1,2,3,4,6,7,8,9,11,12-255
+local network ip gadeway:192.168.0.1
+prefix /24
+scan all"
 }
 echo "===================================================="
 echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
