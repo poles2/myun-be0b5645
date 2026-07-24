@@ -1,4 +1,4 @@
-Add-Type -AssemblyName System.Windows.Forms
+dd-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 # --- MASTER CYBERGUARD FULLSCREEN SUITE ---
@@ -63,7 +63,7 @@ $logBox.ReadOnly = $true
 $logBox.ScrollBars = "Vertical"
 $logBox.Size = [System.Drawing.Size]::new(($fullW - 40), [int]($fullH * 0.15))
 $logBox.Location = [System.Drawing.Point]::new(20, 20)
-$logBox.BackColor = [System.Drawing.Color]::FromArgb(210, 0, 0, 0)
+$logBox.BackColor = [System.Drawing.Color]::Black
 $logBox.ForeColor = [System.Drawing.Color]::Lime
 $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
 $logBox.BorderStyle = "FixedSingle"
@@ -305,6 +305,11 @@ function Test-NetworkAddress {
     return $true
 }
 
+function Is-ValidNetworkAddress {
+    param($address)
+    return (Test-NetworkAddress $address)
+}
+
 function Get-SuspiciousConnections {
     $suspiciousPorts = 20, 21, 22, 23, 25, 53, 69, 80, 88, 110, 135, 137, 138, 139, 143, 443, 445, 514, 520, 990, 3389, 5900, 8080, 8443, 8888, 1900, 4444, 5555, 6666, 1337, 31337
     Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
@@ -420,6 +425,10 @@ function Find-RATs {
     return @{ Processes = $ratProcesses; Connections = $ratConnections }
 }
 
+function Scan-RATs {
+    return (Find-RATs)
+}
+
 function Disconnect-RATSessions {
     $scan = Scan-RATs
     if ($scan.Processes.Count -eq 0 -and $scan.Connections.Count -eq 0) {
@@ -489,6 +498,10 @@ function Clear-HackerDevices {
         Add-Log "  DNS cache clear failed: $($_.Exception.Message)"
     }
     Add-Log "HACKER/SPY/GUEST device wipe completed. Firewall blocks and DNS reset applied."
+}
+
+function Wipe-HackerDevices {
+    Clear-HackerDevices
 }
 
 function Clear-BootAndRecovery {
@@ -1108,14 +1121,4 @@ Add-Control $statusLabel
 $form.Add_FormClosing({ $timer.Stop(); $diagTimer.Stop(); $g.Dispose(); $bmp.Dispose() })
 Add-Log "CYBERGUARD MASTER COMPACT CENTER ONLINE."
 $form.ShowDialog()
-netstat -ano | findstr LISTENING
-tasklist /FI "PID eq <PID>"
-wsl [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
-    'PSUseDeclaredVarsMoreThanAssignments,')
-    Justification' = 'Reason for suppressing your warn in the code')]
-function Is-ValidNetworkAddress' {
-    param($address)
-    return -not ($addresses -notlike '*Loopback*' -and $addreses -notlike '*')
-}
-wsl ss ,  wsl  ---scan --tcp --udp --ping --dns --arp --wifi --bt --nfc --rf --cell --satelite --deep --stealth --aggressive --report --output full --log ccyberguard_scanner.log .\.agents\skills\scanner\scanner.exe --tcp --udp --ping --dns --arg --wifi --bt --nfc --rf --cell --satelite --deep --sxealth --log ccyberguard_scaner.log
 
