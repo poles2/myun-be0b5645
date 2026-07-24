@@ -61,13 +61,87 @@ $logBox = New-Object System.Windows.Forms.TextBox
 $logBox.Multiline = $true
 $logBox.ReadOnly = $true
 $logBox.ScrollBars = "Vertical"
-$logBox.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.15))
-$logBox.Location = New-Object System.Drawing.Point(20, 20)
+$logBox.Size = [System.Drawing.Size]::new(($fullW - 40), [int]($fullH * 0.15))
+$logBox.Location = [System.Drawing.Point]::new(20, 20)
 $logBox.BackColor = [System.Drawing.Color]::FromArgb(210, 0, 0, 0)
 $logBox.ForeColor = [System.Drawing.Color]::Lime
 $logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
 $logBox.BorderStyle = "FixedSingle"
 Add-Control $logBox
+
+# --- Tools Window (detached cmd scans & background monitors) ---
+$toolsForm = New-Object System.Windows.Forms.Form
+$toolsForm.Text = "CyberGuard Tools"
+$toolsForm.Size = [System.Drawing.Size]::new(980, 760)
+$toolsForm.StartPosition = "CenterScreen"
+$toolsForm.FormBorderStyle = "Sizable"
+$toolsForm.BackColor = [System.Drawing.Color]::Black
+$toolsForm.TopMost = $false
+$toolsForm.Add_FormClosing({ param($s,$e) $e.Cancel = $true; $toolsForm.Hide() })
+
+$toolsPanel = New-Object System.Windows.Forms.Panel
+$toolsPanel.Dock = "Fill"
+$toolsPanel.AutoScroll = $true
+$toolsPanel.BackColor = [System.Drawing.Color]::FromArgb(220, 0, 0, 0)
+$toolsForm.Controls.Add($toolsPanel)
+
+$openToolsBtn = New-Object System.Windows.Forms.Button
+$openToolsBtn.Text = "OPEN TOOLS"
+$openToolsBtn.Location = [System.Drawing.Point]::new(20, [int]($fullH * 0.17))
+$openToolsBtn.Size = [System.Drawing.Size]::new(120, 30)
+$openToolsBtn.FlatStyle = "Flat"
+$openToolsBtn.FlatAppearance.BorderColor = [System.Drawing.Color]::Cyan
+$openToolsBtn.FlatAppearance.BorderSize = 1
+$openToolsBtn.ForeColor = [System.Drawing.Color]::Cyan
+$openToolsBtn.BackColor = [System.Drawing.Color]::Black
+$openToolsBtn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+$openToolsBtn.Cursor = [System.Windows.Forms.Cursors]::Hand
+$openToolsBtn.Add_Click({ $toolsForm.Show() })
+Add-Control $openToolsBtn
+
+function Start-CmdScanVisible {
+    param([string]$cmd)
+    try {
+        Start-Process -FilePath 'cmd.exe' -ArgumentList "/k $cmd" -WindowStyle Normal -ErrorAction SilentlyContinue
+        Add-Log "CMD scan started: $cmd"
+    } catch {
+        Add-Log "Failed to start cmd scan: $($_.Exception.Message)"
+    }
+}
+
+function Start-BackgroundMonitor {
+    param(
+        [string]$name,
+        [string]$psCommand,
+        [int]$interval = 60
+    )
+    try {
+        $logsDir = Join-Path -Path $PSScriptRoot -ChildPath 'logs'
+        if (-not (Test-Path $logsDir)) { New-Item -Path $logsDir -ItemType Directory | Out-Null }
+        $logFile = Join-Path -Path $logsDir -ChildPath ("{0}-{1}.log" -f $name, (Get-Date -Format 'yyyyMMddHHmmss'))
+
+        $wrapped = "& { while(`$true) { $psCommand | Out-File -FilePath `"$logFile`" -Append -Encoding UTF8; Start-Sleep -Seconds $interval } }"
+        Start-Process -FilePath 'powershell.exe' -ArgumentList ('-NoProfile','-Command', $wrapped) -WindowStyle Hidden -ErrorAction SilentlyContinue
+        Add-Log "Background monitor '$name' started (interval ${interval}s), logging to $logFile"
+    } catch {
+        Add-Log "Failed to start background monitor: $($_.Exception.Message)"
+    }
+}
+
+function Start-WSLScanVisible {
+    param([string]$args = '-l -v')
+    Start-CmdScanVisible ("wsl $args")
+}
+
+function Start-WSLBackgroundMonitor {
+    param(
+        [string]$name = 'wsl',
+        [string]$wslArgs = '-l -v',
+        [int]$interval = 60
+    )
+    $psCmd = "wsl $wslArgs | Out-String"
+    Start-BackgroundMonitor $name $psCmd $interval
+}
 
 function Clear-Log () {
     $maxLines = 120
@@ -106,7 +180,7 @@ function Read-InputBox {
     )
     $form = New-Object System.Windows.Forms.Form
     $form.Text = $Title
-    $form.Size = New-Object System.Drawing.Size(420, 150)
+    $form.Size = [System.Drawing.Size]::new(420, 150)
     $form.StartPosition = 'CenterParent'
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false
@@ -117,25 +191,25 @@ function Read-InputBox {
     $label = New-Object System.Windows.Forms.Label
     $label.Text = $Message
     $label.AutoSize = $true
-    $label.Location = New-Object System.Drawing.Point(10, 10)
+    $label.Location = [System.Drawing.Point]::new(10, 10)
     $form.Controls.Add($label)
 
     $textBox = New-Object System.Windows.Forms.TextBox
-    $textBox.Size = New-Object System.Drawing.Size(380, 20)
-    $textBox.Location = New-Object System.Drawing.Point(10, 35)
+    $textBox.Size = [System.Drawing.Size]::new(380, 20)
+    $textBox.Location = [System.Drawing.Point]::new(10, 35)
     $textBox.Text = $Default
     $form.Controls.Add($textBox)
 
     $okButton = New-Object System.Windows.Forms.Button
     $okButton.Text = 'OK'
     $okButton.DialogResult = [System.Windows.Forms.DialogResult]::OK
-    $okButton.Location = New-Object System.Drawing.Point(220, 70)
+    $okButton.Location = [System.Drawing.Point]::new(220, 70)
     $form.Controls.Add($okButton)
 
     $cancelButton = New-Object System.Windows.Forms.Button
     $cancelButton.Text = 'Cancel'
     $cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
-    $cancelButton.Location = New-Object System.Drawing.Point(300, 70)
+    $cancelButton.Location = [System.Drawing.Point]::new(300, 70)
     $form.Controls.Add($cancelButton)
 
     $form.AcceptButton = $okButton
@@ -452,8 +526,9 @@ function Reset-SystemFactory {
 function New-ToolBtn($text, $x, $y, $color, $script) {
     $btn = New-Object System.Windows.Forms.Button
     $btn.Text = $text
-    $btn.Location = New-Object System.Drawing.Point([int]$x, [int]$y)
-    $btn.Size = New-Object System.Drawing.Size([int](($fullW - 100) / 5.5), 30)
+    $btn.Location = [System.Drawing.Point]::new([int]$x, [int]$y)
+    # smaller default size
+    $btn.Size = [System.Drawing.Size]::new([int](($fullW - 120) / 6), 24)
     $btn.FlatStyle = "Flat"
     $btn.FlatAppearance.BorderColor = $color
     $btn.FlatAppearance.BorderSize = 1
@@ -461,62 +536,75 @@ function New-ToolBtn($text, $x, $y, $color, $script) {
     $btn.BackColor = [System.Drawing.Color]::FromArgb(230, 0, 0, 0)
     $btn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
     $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
+
+    # store original size for hover restore
+    $origW = $btn.Size.Width
+    $origH = $btn.Size.Height
+
+    # enlarge smoothly on hover
+    $btn.Add_MouseEnter({
+        try {
+            $btn.BringToFront()
+            $btn.Size = [System.Drawing.Size]::new([int]($origW + 20), [int]($origH + 6))
+        } catch { }
+    })
+    $btn.Add_MouseLeave({
+        try { $btn.Size = [System.Drawing.Size]::new([int]$origW, [int]$origH) } catch { }
+    })
+
     $btn.Add_Click($script)
-    $toolPanel.Controls.Add($btn)
+    $toolsPanel.Controls.Add($btn)
 }
 
 # --- Scrollable Tool Container ---
-$toolPanel = New-Object System.Windows.Forms.Panel
-$toolPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.18))
-$toolPanel.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.35))
-$toolPanel.AutoScroll = $true
-$toolPanel.BackColor = [System.Drawing.Color]::FromArgb(120, 0, 0, 0)
-Add-Control $toolPanel
+# Tool buttons now live in the separate tools window panel.
+$toolPanel = $toolsPanel
+# toolPanel mapped to external tools window panel
 
 # --- AUXILIARY COMMAND HUD ---
 $hudPanel = New-Object System.Windows.Forms.Panel
-$hudPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.72), [int]($fullH * 0.18))
-$hudPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.35))
+$hudPanel.Location = [System.Drawing.Point]::new([int]($fullW * 0.72), [int]($fullH * 0.18))
+$hudPanel.Size = [System.Drawing.Size]::new([int]($fullW * 0.25), [int]($fullH * 0.35))
 $hudPanel.BackColor = [System.Drawing.Color]::FromArgb(220, 5, 10, 20)
 $hudPanel.BorderStyle = "FixedSingle"
 Add-Control $hudPanel
 
 $hudTitle = New-Object System.Windows.Forms.Label
 $hudTitle.Text = "AUXILIARY COMMAND HUD"
-$hudTitle.Location = New-Object System.Drawing.Point(8, 8)
-$hudTitle.Size = New-Object System.Drawing.Size(260, 20)
+$hudTitle.Location = [System.Drawing.Point]::new(8, 8)
+$hudTitle.Size = [System.Drawing.Size]::new(260, 20)
 $hudTitle.ForeColor = [System.Drawing.Color]::Cyan
 $hudTitle.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
 $hudPanel.Controls.Add($hudTitle)
 
 $cpuLabel = New-Object System.Windows.Forms.Label
 $cpuLabel.Text = "CPU LOAD: 0%"
-$cpuLabel.Location = New-Object System.Drawing.Point(10, 35)
-$cpuLabel.Size = New-Object System.Drawing.Size(240, 18)
+$cpuLabel.Location = [System.Drawing.Point]::new(10, 35)
+$cpuLabel.Size = [System.Drawing.Size]::new(240, 18)
 $cpuLabel.ForeColor = [System.Drawing.Color]::Lime
 $cpuLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
 $hudPanel.Controls.Add($cpuLabel)
 
 $memLabel = New-Object System.Windows.Forms.Label
 $memLabel.Text = "MEMORY: 0 MB FREE"
-$memLabel.Location = New-Object System.Drawing.Point(10, 58)
-$memLabel.Size = New-Object System.Drawing.Size(240, 18)
+$memLabel.Location = [System.Drawing.Point]::new(10, 58)
+$memLabel.Size = [System.Drawing.Size]::new(240, 18)
 $memLabel.ForeColor = [System.Drawing.Color]::Lime
 $memLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
 $hudPanel.Controls.Add($memLabel)
 
 $netLabel = New-Object System.Windows.Forms.Label
 $netLabel.Text = "NETWORK: 0.0 Gbps"
-$netLabel.Location = New-Object System.Drawing.Point(10, 81)
-$netLabel.Size = New-Object System.Drawing.Size(240, 18)
+$netLabel.Location = [System.Drawing.Point]::new(10, 81)
+$netLabel.Size = [System.Drawing.Size]::new(240, 18)
 $netLabel.ForeColor = [System.Drawing.Color]::Lime
 $netLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
 $hudPanel.Controls.Add($netLabel)
 
 $refreshHudBtn = New-Object System.Windows.Forms.Button
 $refreshHudBtn.Text = "REFRESH HUD"
-$refreshHudBtn.Location = New-Object System.Drawing.Point(10, 108)
-$refreshHudBtn.Size = New-Object System.Drawing.Size(120, 26)
+$refreshHudBtn.Location = [System.Drawing.Point]::new(10, 108)
+$refreshHudBtn.Size = [System.Drawing.Size]::new(120, 26)
 $refreshHudBtn.FlatStyle = "Flat"
 $refreshHudBtn.FlatAppearance.BorderColor = [System.Drawing.Color]::Cyan
 $refreshHudBtn.FlatAppearance.BorderSize = 1
@@ -529,8 +617,8 @@ $hudPanel.Controls.Add($refreshHudBtn)
 
 $hudMessage = New-Object System.Windows.Forms.Label
 $hudMessage.Text = "Status: STABLE"
-$hudMessage.Location = New-Object System.Drawing.Point(10, 140)
-$hudMessage.Size = New-Object System.Drawing.Size(240, 18)
+$hudMessage.Location = [System.Drawing.Point]::new(10, 140)
+$hudMessage.Size = [System.Drawing.Size]::new(240, 18)
 $hudMessage.ForeColor = [System.Drawing.Color]::Yellow
 $hudMessage.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
 $hudPanel.Controls.Add($hudMessage)
@@ -548,11 +636,16 @@ $hudTimer.Add_Tick({ Update-HUD })
 $hudTimer.Start()
 
 # 5 Column Grid for "Massive" Tool Access
-$startY = 0; $stepY = 35;
+$startY = 0; $stepY = 30;
 $cW = ($fullW - 100) / 5
 $c1 = 10; $c2 = 10 + $cW; $c3 = 10 + $cW*2; $c4 = 10 + $cW*3; $c5 = 10 + $cW*4
 
 # --- INITIAL TOOLS (Rows 1-43) ---
+New-ToolBtn "NETSTAT" $c1 $startY "Cyan" { Start-CmdScanVisible 'netstat -ano' }
+New-ToolBtn "TASKLIST" $c2 $startY "Yellow" { Start-CmdScanVisible 'tasklist' }
+New-ToolBtn "TCP-MON (BG)" $c3 $startY "Lime" { Start-BackgroundMonitor 'tcp' 'Get-NetTCPConnection | Select-Object LocalAddress,LocalPort,RemoteAddress,RemotePort,State' 30 }
+New-ToolBtn "WSL-SCAN" $c4 $startY "Magenta" { Start-WSLScanVisible '-l -v' }
+New-ToolBtn "WSL-PROC (BG)" $c5 $startY "Magenta" { Start-WSLBackgroundMonitor 'wsl-procs' '-e bash -lc "ps aux | head -n 60"' 60 }
 New-ToolBtn "LIVE SCAN" $c1 $startY "Lime" { Add-Log "SCANNING..." }
 New-ToolBtn "KILL" $c2 $startY "Red" { Add-Log "TERMINAL KILLED." }
 New-ToolBtn "VPN" $c3 $startY "Cyan" { Add-Log "VPN ACTIVE." }
@@ -772,8 +865,8 @@ for($r=27; $r -le 1000; $r++) {
 
 # --- ADVANCED SYSTEM DIAGNOSTICS PANEL (LIVE) ---
 $diagPanel = New-Object System.Windows.Forms.Panel
-$diagPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.55))
-$diagPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.32))
+$diagPanel.Location = [System.Drawing.Point]::new(20, [int]($fullH * 0.55))
+$diagPanel.Size = [System.Drawing.Size]::new([int]($fullW * 0.25), [int]($fullH * 0.32))
 $diagPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 15, 0)
 $diagPanel.BorderStyle = "FixedSingle"
 Add-Control $diagPanel
@@ -782,15 +875,15 @@ $diagTitle = New-Object System.Windows.Forms.Label
 $diagTitle.Text = "SYSTEM VITAL MONITOR [CORE 1-16]"
 $diagTitle.ForeColor = [System.Drawing.Color]::Lime
 $diagTitle.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
-$diagTitle.Location = New-Object System.Drawing.Point(5, 5)
-$diagTitle.Size = New-Object System.Drawing.Size(390, 15)
+$diagTitle.Location = [System.Drawing.Point]::new(5, 5)
+$diagTitle.Size = [System.Drawing.Size]::new(390, 15)
 $diagPanel.Controls.Add($diagTitle)
 
 $bars = @()
 for($i=0; $i -lt 16; $i++) {
     $bar = New-Object System.Windows.Forms.ProgressBar
-    $bar.Location = New-Object System.Drawing.Point(10, 25 + ($i * 12))
-    $bar.Size = New-Object System.Drawing.Size([int]($diagPanel.Width - 40), 8)
+    $bar.Location = [System.Drawing.Point]::new(10, 25 + ($i * 12))
+    $bar.Size = [System.Drawing.Size]::new([int]($diagPanel.Width - 40), 8)
     $bar.Style = "Continuous"
     $bar.Value = Get-Random -Min 20 -Max 90
     $diagPanel.Controls.Add($bar)
@@ -799,8 +892,8 @@ for($i=0; $i -lt 16; $i++) {
 
 # --- THREAT INTELLIGENCE RADAR (LIVE) ---
 $radarPanel = New-Object System.Windows.Forms.Panel
-$radarPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.25 + 40), [int]($fullH * 0.55))
-$radarPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.7 - 20), [int]($fullH * 0.32))
+$radarPanel.Location = [System.Drawing.Point]::new([int]($fullW * 0.25 + 40), [int]($fullH * 0.55))
+$radarPanel.Size = [System.Drawing.Size]::new([int]($fullW * 0.7 - 20), [int]($fullH * 0.32))
 $radarPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 0, 15)
 $radarPanel.BorderStyle = "FixedSingle"
 Add-Control $radarPanel
@@ -895,8 +988,8 @@ $diagTimer.Start()
 # --- RE-POSITIONED MASTER PROTOCOL & SLIDER ---
 $btnMaster = New-Object System.Windows.Forms.Button
 $btnMaster.Text = "MASTER ULTIMATE PROTOCOL hacker -1 rip"
-$btnMaster.Location = New-Object System.Drawing.Point([int]($fullW / 2 - 225), [int]($fullH * 0.88))
-$btnMaster.Size = New-Object System.Drawing.Size(450, 34)
+$btnMaster.Location = [System.Drawing.Point]::new([int]($fullW / 2 - 225), [int]($fullH * 0.88))
+$btnMaster.Size = [System.Drawing.Size]::new(450, 34)
 $btnMaster.FlatStyle = "Flat"
 $btnMaster.FlatAppearance.BorderSize = 2
 $btnMaster.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(255, 255, 215, 70)
@@ -919,17 +1012,17 @@ $goldPulseTimer.Start()
 $btnMaster.Add_Paint({
     param($paintSender, $e)
     $btn = $paintSender
-    $rect = New-Object System.Drawing.Rectangle(0, 0, $btn.Width - 1, $btn.Height - 1)
+    $rect = [System.Drawing.Rectangle]::new(0, 0, $btn.Width - 1, $btn.Height - 1)
     $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 
-    $shadowRect = New-Object System.Drawing.Rectangle(4, 4, $btn.Width - 8, $btn.Height - 8)
-    $shadowBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($shadowRect, [System.Drawing.Color]::FromArgb(120, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
+    $shadowRect = [System.Drawing.Rectangle]::new(4, 4, $btn.Width - 8, $btn.Height - 8)
+    $shadowBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new($shadowRect, [System.Drawing.Color]::FromArgb(120, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
     $e.Graphics.FillRectangle($shadowBrush, $shadowRect)
 
     $goldStart = [System.Drawing.Color]::FromArgb(255, 245, 190, 60)
     $goldMid = [System.Drawing.Color]::FromArgb(255, 255, 220, 105)
     $goldEnd = [System.Drawing.Color]::FromArgb(255, 180, 120, 25)
-    $gradient = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $goldStart, $goldEnd, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $gradient = [System.Drawing.Drawing2D.LinearGradientBrush]::new($rect, $goldStart, $goldEnd, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
     $blend = New-Object System.Drawing.Drawing2D.ColorBlend
     $blend.Colors = @($goldStart, $goldMid, $goldEnd)
     $blend.Positions = @(0.0, 0.45, 1.0)
@@ -937,7 +1030,7 @@ $btnMaster.Add_Paint({
     $e.Graphics.FillRectangle($gradient, $rect)
 
     $highlight = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(110, 255, 250, 150))
-    $highlightRect = New-Object System.Drawing.Rectangle(6, 4, $btn.Width - 12, [int]($btn.Height / 3))
+    $highlightRect = [System.Drawing.Rectangle]::new(6, 4, $btn.Width - 12, [int]($btn.Height / 3))
     $e.Graphics.FillRectangle($highlight, $highlightRect)
 
     $borderGlow = [System.Drawing.Color]::FromArgb(200, 255, 215, 70)
@@ -982,15 +1075,15 @@ Add-Control $btnMaster
 # Attack Frequency Slider
 $trackBarLabel = New-Object System.Windows.Forms.Label
 $trackBarLabel.Text = "RE-ATTACK FREQUENCY / INTENSITY [LVL 1 - 100]"
-$trackBarLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.92))
-$trackBarLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 15)
+$trackBarLabel.Location = [System.Drawing.Point]::new(20, [int]($fullH * 0.92))
+$trackBarLabel.Size = [System.Drawing.Size]::new(($fullW - 40), 15)
 $trackBarLabel.ForeColor = [System.Drawing.Color]::Gold
 $trackBarLabel.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
 Add-Control $trackBarLabel
 
 $trackBar = New-Object System.Windows.Forms.TrackBar
-$trackBar.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.94))
-$trackBar.Size = New-Object System.Drawing.Size(($fullW - 40), 30)
+$trackBar.Location = [System.Drawing.Point]::new(20, [int]($fullH * 0.94))
+$trackBar.Size = [System.Drawing.Size]::new(($fullW - 40), 30)
 $trackBar.Minimum = 1
 $trackBar.Maximum = 100
 $trackBar.Value = 35
@@ -1005,8 +1098,8 @@ Add-Control $trackBar
 
 $statusLabel = New-Object System.Windows.Forms.Label
 $statusLabel.Text = "MASTER ENGINE // 1000+ TOOLS // LIVE PROTECTION ACTIVE"
-$statusLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH - 35))
-$statusLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 25)
+$statusLabel.Location = [System.Drawing.Point]::new(20, [int]($fullH - 35))
+$statusLabel.Size = [System.Drawing.Size]::new(($fullW - 40), 25)
 $statusLabel.TextAlign = "MiddleCenter"
 $statusLabel.ForeColor = [System.Drawing.Color]::Lime
 $statusLabel.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
@@ -1025,3 +1118,4 @@ function Is-ValidNetworkAddress' {
     return -not ($addresses -notlike '*Loopback*' -and $addreses -notlike '*')
 }
 wsl ss ,  wsl  ---scan --tcp --udp --ping --dns --arp --wifi --bt --nfc --rf --cell --satelite --deep --stealth --aggressive --report --output full --log ccyberguard_scanner.log .\.agents\skills\scanner\scanner.exe --tcp --udp --ping --dns --arg --wifi --bt --nfc --rf --cell --satelite --deep --sxealth --log ccyberguard_scaner.log
+
