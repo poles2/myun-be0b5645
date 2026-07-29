@@ -1,4 +1,3 @@
- 
 #!/bin/bash
 
 # --- MYUN v8.5 ULTIMATE FORTRESS (Linux/WSL) ---
@@ -7,7 +6,8 @@
 VERSION="8.5 Ultimate"
 LOG_FILE="$HOME/Desktop/myun_security_logs.txt"
 WIN_DESKTOP="/mnt/c/Users/$USER/Desktop/myun_security_logs.txt"
-                                                                  mkdir -p "$(dirname "$LOG_FILE")"
+
+mkdir -p "$(dirname "$LOG_FILE")"
 
 function log_it() {
     ts=$(date +%H:%M:%S)
@@ -103,10 +103,11 @@ action "protocols sectured zones 9000"
 action "protocol blocked framed all"
 action "protocol system monitoring  nolimit"
 action " attack terminated and neuralized atackers hackers of all network"
-action "wirusing srmend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
+action "virusing srmend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
 action "framework destructed all active evil hacker"
 action "global neutralization evil hacker or terminated"
 action " global ,mobile data,wlan/lan scan to hacker and terminated ,evil hacker ban and exlode all devices range maximum"
+action "blocked modifications setting ,blocked hack hardware camera microfon speaker simcard sdcard ram rom hard drive Motherboard All *
 }
 
 echo "===================================================="
