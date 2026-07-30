@@ -108,6 +108,8 @@ action "framework destructed all active evil hacker"
 action "global neutralization evil hacker or terminated"
 action " global ,mobile data,wlan/lan scan to hacker and terminated ,evil hacker ban and exlode all devices range maximum"
 action "blocked modifications setting ,blocked hack hardware camera microfon speaker simcard sdcard ram rom hard drive Motherboard All *
+action "ip evil solution of Critical  attack  to ban ip time 100000000  seconds , wipe all and destroy device $ip critical atackers automative
+critical attack scanned and  banned all range level atackers "
 }
 
 echo "===================================================="
