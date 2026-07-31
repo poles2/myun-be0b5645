@@ -111,6 +111,8 @@ action "blocked modifications setting ,blocked hack hardware camera microfon spe
 action "log modules blocked"
 action "ip evil solution of Critical  attack  to ban ip time 100000000  seconds , wipe all and destroy device $ip critical atackers automative
 critical attack scanned and  banned all range level atackers "
+action "live protection to  Remote action all remote action block
+all own"
 }
 
 echo "===================================================="
