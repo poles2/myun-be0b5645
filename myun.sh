@@ -111,6 +111,8 @@ action "blocked modifications setting ,blocked hack hardware camera microfon spe
 action "log modules blocked"
 action "ip evil solution of Critical  attack  to ban ip time 100000000  seconds , wipe all and destroy device $ip critical atackers automative
 critical attack scanned and  banned all range level atackers "
+action "auto theft dangerous all types lictivated destroy all data wipe hacker clear or block device all on network"
+action "network auto scaned to active hacker destroy all process all devices"
 action "live protection to  Remote action all remote action block
 all own"
 }
