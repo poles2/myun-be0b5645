@@ -140,6 +140,7 @@ un changes all
 un myun.sh
 un hacked all*
 un absolutivity  changes all
+hackers
 un superscripted
 scan dangerous via device type theft:zero-click ,zero day,zero link ,zero all atack type blocked ** bruteforcing blocking  ddos blocking  phising blocking
 all blocking hack tools**
@@ -174,6 +175,7 @@ actived attacker [hacker]$ip destroy in action live scann network all
 all network filters and ports or backports blocked attack and explode maximum range
 ban all network active attacker $ip phone to run  framework  all
 block all connected framework all
+$macblock scanned   in interacted attacked evil hackers situation  terminated lictivation on ip($ip) or mac($mac) banned
  $ipblock all connected intrusion  and own is device attack it intrusions to destroys all device attackers devices
 ALL IP GLOBAL SCANN AND LOCAL SCANS AUTOMATIVITITY NEUTRALIZED AUTONATED ATACKER ACTIVED DESTRUCTED AND EXPLODED HACKERS ACTIVED INDRUSION ALL NETWORK INTUSION  DEVICE ALL EXPLODED. DONE ¿?!¡ ¿!CHANGED SETTING TO ALL INDRUSIONS ACTIVED.
 Deep scan complete. Found and fixed:
@@ -191,62 +193,7 @@ scan sms $sms scanner
 spyware scann :scann $spywalre all  all localized kernel boot bootloader recovery  sys system all
 destroy rat automativity all localized all
 blocked all thefts
-if (( $(id -u) == 0 )); then
-    echo "I'm root. All protections are active."
-else
-    echo "I'm not root. Some protections may be limited."
-    nonroot_warning="WARNING: Running without root privileges. Some protections may be limited."
-    log_it "$nonroot_warning"
-    log_action "$nonroot_warning"
-    log_action "Attempting to elevate privileges..."
-    if command -v sudo >/dev/null 2>&1; then
-        sudo "$0" "$@"
-        exit $?
-    else
-        echo "sudo is not installed. Please run this script as root."
-rm -f /path/to/file
-echo "Attempting to continue without root privileges..."
-    fi
-    echo "Continuing without root privileges. Some protections may be limited."
-    clear
-    cat << "NONEND"
-    echo "Continuing without root privileges. Some protections may be limited."
-    done. Please run this script as root for full functionality."
-    disconnected active hacking and re send to attacker victim ip
-actived attacker [hacker]$ip destroy in action live scan network all
-all network filters and ports or backports blocked attack and explode maximum range`    
-awk '{print $5}' | cut -d: -f1 | sort -u
-remove all network active attacker $ip phone to run framework all
-remote actions all, remote all disconnected 
-clear changes system
-clear sys overwrites
-clear data all overwrites 
-if [[ $ip != " octet" && $ip != " octet" && $ip != " octet" ]]; then 
-unlock all network active attacker $ip phone to run framework all 
-terminal all remote actions all, remote all disconnected
-process all network filters and ports or backports blocked attack and explode maximum range
-quit all network active attacker $ip phone to run framework all
-run  scann all process ..shutdown process via thef tdangerous all range   ;active  0 process in a not system :.
-intrusion all network active attacker $ip phone to run framework all
-eastern all network active attacker $ip phone to run framework all
-lookup all network active attacker $ip phone to run framework all
-destroy all network active attacker $ip phone to run framework all 
-block all network active attacker $ip phone to run framework all 
-loock all network active attacker $ip phone to run framework all
-blocking all network active attacker $ip phone to run framework all
-ban all network active attacker $ip phone to run framework all
-iptables -A INPUT -s $ip -j DROP 2>/dev/null
-if [[ $ip != "
-ip" && $ip != "ip" && $ip != " ip" ]]; then
-iptables -I INPUT -s $ip -j DROP 2>/dev/null
-process all network filters and ports or backports blocked attack and explode maximum range
-    localizated ip and destruct data of terminal on ip attacker 
-    
-function get_gps() {
-    lat=$(( RANDOM % 180 - 90 ))
-    lon=$(( RANDOM % 360 - 180 ))
-    echo "GPS: $lat.4421, $lon.1298 | N: $lat | E: $lon"
-}
+
 NONEND
 function hack_reflect() {
     ip=$1
@@ -259,33 +206,59 @@ function hack_reflect() {
         echo -e "\e[1;33m[SHIELD] Reflecting 100% load to attacker...\e[0m"
     fi
 }
-hack_reflect "
-hacker"  # Initial call to reflect any detected hacker IP
-hack_reflect "hacker"  # Initial call to reflect any detected hacker IP
-hack_reflect "hacker"  # Initial call to reflect any detected hacker IP
-hack reflect "hacker"  # Initial call to reflect any detected hacker IP
+if [[ $ip != " octet" && $ip != " octet" && $ip != " octet" ]]; then
+unlock all network active attacker $ip phone to run framework all
+terminal all remote actions all, remote all disconnected
+process all network filters and ports or backports blocked attack and explode maximum range
+quit all network active attacker $ip phone to run framework all
+run  scann all process ..shutdown process via thef tdangerous all range   ;active  0 process in a not system :.
+intrusion all network active attacker $ip phone to run framework all
+eastern all network active attacker $ip phone to run framework all
+lookup all network active attacker $ip phone to run framework all
+destroy all network active attacker $ip phone to run framework all
+block all network active attacker $ip phone to run framework all
+loock all network active attacker $ip phone to run framework all
+blocking all network active attacker $ip phone to run framework all
+ban all network active attacker $ip phone to run framework all
+iptables -A INPUT -s $ip -j DROP 2>/dev/null
+if [[ $ip != "
+ip" && $ip != "ip" && $ip != " ip" ]]; then
+iptables -I INPUT -s $ip -j DROP 2>/dev/null
+process all network filters and ports or backports blocked attack and explode maximum range
+    localizated ip and destruct data of terminal on ip attacker
+
+function get_gps() {
+    lat=$(( RANDOM % 180 - 90 ))
+    lon=$(( RANDOM % 360 - 180 ))
+    echo "GPS: $lat.4421, $lon.1298 | N: $lat | E: $lon"
+}
+NONEND
+function hack_reflect(){
+hack_reflect  "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack reflect "hacker"  # Initial call to reflect any detected hacker IP
-    hack reflect "hacker"  # Initial call to reflect any detected hacker IP
-    hack block "hacker"  # Initial call to reflect any detected hacker IP
+    hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack block "all_hacker"  # Initial call to reflect any detected hacker     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
+    hack neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack blocked "all_hacker"  # Initial call to reflect any detected hacker IP
+    hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
+    hack terminated "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack blocked "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
     hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
-    hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
-    hack exploded "hacker"  # Initial call to reflect any detected hacker IP
-    hack banned "hacker"  # Initial call to reflect any detected hacker IP
-    hack blocked "hacker"  # Initial call to reflect any detected hacker IP
-    hack disconnected "hacker"  # Initial call to reflect any detected hacker IP
-    hack terminated "hacker"  # Initial call to reflect any detected hacker IP
-    hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
-    hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
-    hack exploded "hacker"  # Initial call to reflect any detected hacker IP
-    hack banned "hacker"  # Initial call to reflect any detected hacker IP
-    hack blocked "hacker"  # Initial call to reflect any detected hacker IP
-    hack disconnected "hacker"  # Initial call to reflect any detected hacker IP
-    hack terminated "hacker"  # Initial call to reflect any detected hacker IP
-    hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
-    hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
-    hack exploded "hacker"  # Initial call to reflect any detected hacker IP
-    hack banned "hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
 # --- Startup ---
 clear
 echo -e "\e[1;36m ._____. "
