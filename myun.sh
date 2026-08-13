@@ -1,5 +1,5 @@
- 
-#!/bin/bash 
+
+#!/bin/bash
 # --- MYUN v8.5 ULTIMATE FORTRESS (Linux/WSL) ---
 # Interactive Security Shield with HACK-REFLECT & MIL-GPS
 
@@ -44,15 +44,15 @@ function invoke_un_ultimate() {
 # Myun - Anti-Hacker & Protection Shield
 # Refined and Structured for Bash/Termux
 function log_action (){
-    
-log_action "Deep scan complete."(Found & fixed);
-log_action" kernel -backdoor detected"(blocked & auto-fixed);
-log_action " /sys  malicious hook "(blocked & auto-fixed);
-log_action " /system  corrupted file "(blocked & auto-fixed);
-log_action" /bios  unauthorized firmware "(blocked & auto-fixed);
-log_action " boot  compromised bootloader "(blocked & auto-fixed);
-log_action " bootloader  tampered "(blocked & auto-fixed);
-log_action "user_storage spicious script "(blocked & auto-fixed);
+
+log_action "Deep scan complete.(Found & fixed)";
+log_action" kernel -backdoor detected(blocked & auto-fixed)";
+log_action " /sys  malicious hook (blocked & auto-fixed)";
+log_action " /system  corrupted file (blocked & auto-fixed)";
+log_action" /bios  unauthorized firmware (blocked & auto-fixed)";
+log_action " boot  compromised bootloader (blocked & auto-fixed)";
+log_action " bootloader  tampered (blocked & auto-fixed)";
+log_action "user_storage spicious script (blocked & auto-fixed)";
 log_action "terminated all terminals remote all  control actived 'hacker' of network local ,local network scan nonstop and terminated  atackers atackers ist  must actived  theft   scans and atack scan or block all  $ip =local =wlan scan =>192,172,10,5,1,2,3,4,6,7,8,9,11,12-255
 local network ip gadeway Default :192.168.0.0
 scann automated network local a scanned to local addres ip and gateway local
@@ -225,7 +225,7 @@ hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
-hack_reflect "all attack blocked and destroyded $evil_hackers--->badhacker destroyders ,explode,terminated,neutralizated,baned,mute,all type attack re sent to attackers -----reflacted automativity and killed hackers device  or network all "   
+hack_reflect "all attack blocked and destroyded $evil_hackers--->badhacker destroyders ,explode,terminated,neutralizated,baned,mute,all type attack re sent to attackers -----reflacted automativity and killed hackers device  or network all "
     ip=$1
     if [[ $ip != "127.0.0.1" && $ip != "0.0.0.0" && $ip != "::1" ]]; then
         ts=$(date +%H:%M:%S)
@@ -235,7 +235,7 @@ hack_reflect "all attack blocked and destroyded $evil_hackers--->badhacker destr
         sudo iptables -A INPUT -s $ip -j DROP 2>/dev/null
         echo -e "\e[1;33m[SHIELD] Reflecting 100% load to attacker...\e[0m"
     fi
-    
+
 }
 
 # --- Startup ---
