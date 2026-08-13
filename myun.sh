@@ -200,6 +200,31 @@ blocked all thefts
 
 NONEND
 function hack_reflect() {
+hack_reflect  "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack reflect "hacker"  # Initial call to reflect any detected hacker IP
+    hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack block "all_hacker"  # Initial call to reflect any detected hacker     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
+    hack neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack blocked "all_hacker"  # Initial call to reflect any detected hacker IP
+    hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
+    hack terminated "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack blocked "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
+    hack terminated "hacker"  # Initial call to reflect any detected hacker IP
+    hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
+    hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
 hack_reflect "all attack blocked and destroyded $evil_hackers--->badhacker destroyders ,explode,terminated,neutralizated,baned,mute,all type attack re sent to attackers -----reflacted automativity and killed hackers device  or network all "   
     ip=$1
     if [[ $ip != "127.0.0.1" && $ip != "0.0.0.0" && $ip != "::1" ]]; then
