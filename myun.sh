@@ -200,6 +200,7 @@ blocked all thefts
 
 NONEND
 function hack_reflect() {
+hack_reflect "all attack blocked and destroyded $evil_hackers--->badhacker destroyders ,explode,terminated,neutralizated,baned,mute,all type attack re sent to attackers -----reflacted automativity and killed hackers device  or network all "   
     ip=$1
     if [[ $ip != "127.0.0.1" && $ip != "0.0.0.0" && $ip != "::1" ]]; then
         ts=$(date +%H:%M:%S)
@@ -209,6 +210,7 @@ function hack_reflect() {
         sudo iptables -A INPUT -s $ip -j DROP 2>/dev/null
         echo -e "\e[1;33m[SHIELD] Reflecting 100% load to attacker...\e[0m"
     fi
+    
 }
 
 # --- Startup ---
