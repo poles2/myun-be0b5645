@@ -1,8 +1,9 @@
 
 [minimum sdk 35]
 
-viruses of all files 
+⛔️0 viruses of all files 
 ----
+⚠️Antivirus scanners can detect viruses because it has an antivirus component. It cleans viruses and more. 
 
 # Myun - Ultimate Protection Shield v8.3 (Mobile & PC)
 
