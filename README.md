@@ -1,7 +1,7 @@
 
 [minimum sdk 35]
 --- 
-**0 viruses of all files ##
+** 0 viruses of all files ##
 ---
 
 # Myun - Ultimate Protection Shield v8.3 (Mobile & PC)
