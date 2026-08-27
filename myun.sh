@@ -46,6 +46,19 @@ scann automated network local a scanned to local addres ip and gateway local
 scan your ip automated $ip scann to theft
 prefix /24
 scan all network or global network to theft automativity neutralized attack"
+$global_scann all ip_network  blocked autolocked
+localizated hackers  destroy to use RAT explode all 
+tools RAT
+$rat destruction added all tools  global  connected o
+f $ip $mac and $imei blocked device
+blocked all connected tcp,udp,ftp,$all_port_active_attacker_live_scann-and-executable-!-tag=hacker,evil_hacker=scanned and tagged..done
+$theft#/scanned or tagged ip ,mac imei/#
+blocked connected all tagged scanned tageded dangerous connections
+connections monitoring live=connect_hacker=disconnection /24..done [scann partition ,disk,kernel ,bootloader,recovery,boot,all firmware all system all ]
+block $top-level maximum premissions scanned and fixed firmware ,system files ,data and forders fixed up secturity level on device
+analitition all data /all on disk scann $scann-disk=clear/virus=autoclear
+scan frp action no acteppted critical action log ip active hacker $send notation="You are seeing this message because you attacked this device, the next attempt will not be so easy, good luck... keep an eye on the law"=$note to $ip
+
 }
 echo "===================================================="
 echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
