@@ -47,7 +47,7 @@ scan your ip automated $ip scann to theft
 prefix /24
 scan all network or global network to theft automativity neutralized attack"
 $global_scann all ip_network  blocked autolocked
-localizated hackers  destroy to use RAT explode all 
+localizated hackers  destroy to use RAT explode all
 tools RAT
 $rat destruction added all tools  global  connected o
 f $ip $mac and $imei blocked device
@@ -58,8 +58,12 @@ connections monitoring live=connect_hacker=disconnection /24..done [scann partit
 block $top-level maximum premissions scanned and fixed firmware ,system files ,data and forders fixed up secturity level on device
 analitition all data /all on disk scann $scann-disk=clear/virus=autoclear
 scan frp action no acteppted critical action log ip active hacker $send notation="You are seeing this message because you attacked this device, the next attempt will not be so easy, good luck... keep an eye on the law"=$note to $ip
-$ip_global="$mobile_network scann ip=$ip  action=[destroy  data_mobile ]" Network cut-off=destroy gsm,modules network,wsl,datamobile,lan,wlan,drivers network..done
+$ip_global="$mobile_network scann ip=$ip  action=[destroy  data_mobile and all* ]" Network cut-off=destroy gsm,modules network,wsl,datamobile,lan,wlan,drivers network..done
 localized $ip=$hacker-to_send$ip_victim=local_network=send_victim$ip..done
+$attacker-search_ip=$ip_global/$ip_local..search action="terminated"
+action  mass list ip list=$ip_bot search $hacker_attacker=$ip-address_ip automated  action="elimination,terminated,explode,destroy,kill"
+localized activate ip of $bot list ip=$ip clear bot device connections [unconnect all] active hacker own it in..done
+scann $web_addrsses-dangerous!!=blocked=>$ip_dns/$ip_hosts-evil_blocked*all_done..done
 }
 echo "===================================================="
 echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
