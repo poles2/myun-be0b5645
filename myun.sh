@@ -62,6 +62,7 @@ $ip_global="$mobile_network scann ip=$ip  action=[destroy  data_mobile and all* 
 localized $ip=$hacker-to_send$ip_victim=local_network=send_victim$ip..done
 $attacker-search_ip=$ip_global/$ip_local..search action="terminated"
 action  mass list ip list=$ip_bot search $hacker_attacker=$ip-address_ip automated  action="elimination,terminated,explode,destroy,kill"
+mass_attack=$attack-$massive_ip_list=connector[connect_all_device_network:wlan,lan,subnet,botnet,mobiledata]execute=$execute_ip="destroy"
 localized activate ip of $bot list ip=$ip clear bot device connections [unconnect all] active hacker own it in..done
 scann $web_addrsses-dangerous!!=blocked=>$ip_dns/$ip_hosts-evil_blocked*all_done..done
 }
