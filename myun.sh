@@ -67,6 +67,8 @@ localized activate ip of $bot list ip=$ip clear bot device connections [unconnec
 scann $web_addrsses-dangerous!!=blocked=>$ip_dns/$ip_hosts-evil_blocked*all_done..done
 scann_system[/]scann_control_remote_system[manipulation]action=$action_remote_manipulate[action=reaction]live_scann_remote_control[system]&scann_control=data"blocked"&scann_control=functions_system"blocked"&scann_websites,network gates informations"blocked"&scann control_remote=all types"blocked"<---[<devices>network prefix =/24]=reaction"block"
 control_remote-action_all=$remote_action"blocked"..done
+overvrites undo changes all strings unovervrite all
+unovervrite program  unovervrite files unoverwrites forders all write undo changes all
 }
 echo "===================================================="
 echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
