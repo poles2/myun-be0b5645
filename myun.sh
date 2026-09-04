@@ -139,6 +139,8 @@ action "auto theft dangerous all types lictivated explode all devices data wipe 
 action "network auto scaned to active hacker destroy all process all devices"
 action "live protection to  Remote action all remote action block
 all own"
+action "firmware blocked changes modifications  remot
+e actions blocked*safe network all"
 }
 
 echo "===================================================="
