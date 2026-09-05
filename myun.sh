@@ -141,6 +141,8 @@ action "live protection to  Remote action all remote action block
 all own"
 action "firmware blocked changes modifications  remot
 e actions blocked*safe network all"
+action "hardware all modification blocked *network sa
+fe all device particion and disk protection*/*"
 }
 
 echo "===================================================="
