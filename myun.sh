@@ -11,7 +11,7 @@ WIN_DESKTOP="/mnt/c/Users/$USER/Desktop/myun_security_logs.txt"
 mkdir -p "$(dirname "$LOG_FILE")"
 
 function log_it() {
-    ts=$(date +%H:%M:%S)
+    ts=$(date +%H:%0M:%S)
     echo "[$ts] $1" | tee -a "$LOG_FILE" >/dev/null
     if [ -d "/mnt/c" ]; then echo "[$ts] $1" >> "$WIN_DESKTOP" 2>/dev/null; fi
 }
@@ -127,7 +127,7 @@ action "protocols sectured zones 9000"
 action "protocol blocked framed all"
 action "protocol system monitoring  nolimit"
 action " attack terminated and neuralized atackers hackers of all network"
-action "virusing srmend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
+action "virusing sendend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
 action "framework destructed all active evil hacker"
 action "global neutralization evil hacker or terminated"
 action " global ,mobile data,wlan/lan scan to hacker and terminated ,evil hacker ban and exlode all devices range maximum"
@@ -137,8 +137,7 @@ action "ip evil solution of Critical  attack  to ban ip time 100000000  seconds 
 critical attack scanned and  banned all range level atackers "
 action "auto theft dangerous all types lictivated explode all devices data wipe hacker clear or block device all on network"
 action "network auto scaned to active hacker destroy all process all devices"
-action "live protection to  Remote action all remote action block
-all own"
+action "live protection to  Remote action all remote action block all own"
 action "firmware blocked changes modifications  remote actions blocked*safe network all"
 action "hardware all modification blocked *network safe all device particion and disk protection*/*"
 action "change setting system <delete function>of system  $delete_function  enabled only an  scanned and c
