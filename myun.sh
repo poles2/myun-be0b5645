@@ -1,5 +1,7 @@
 #!/bin/bash
-
+boot="scan_boot"
+ufei="ufei_cleaner_all"
+root="clean_changes of /root"
 # --- MYUN v8.5 ULTIMATE FORTRESS (Linux/WSL) ---
 # Interactive Security Shield with HACK-REFLECT & MIL-GPS
 
