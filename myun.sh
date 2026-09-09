@@ -1,4 +1,32 @@
 #!/bin/bash
+# Skrypt weryfikacji spójności oprogramowania
+
+TARGET_DIR="/var/www/html/all"
+HASH_FILE="/var/log/software_hashes.sha256"
+
+# Generowanie bazowych sum kontrolnych (uruchom po zainstalowaniu czystego oprogramowania)
+generate_baseline() {
+    echo "[+] Tworzenie bazy sum kontrolnych dla $TARGET_DIR..."
+    find "$TARGET_DIR" -type f -exec sha256sum {} + > "$HASH_FILE"
+    echo "[+] Baza zapisana w $HASH_FILE"
+}
+
+# Weryfikacja spójności plików
+check_integrity() {
+    echo "[+] Sprawdzanie spójności plików..."
+    sha256sum -c "$HASH_FILE" --quiet
+    if [ $? -eq 0 ]; then
+        echo "[OK] Wszystkie pliki oprogramowania są zgodne i niezmodyfikowane."
+    else
+        echo "[OSTRZEŻENIE] Wykryto nieautoryzowaną modyfikację w plikach oprogramowania!"
+    fi
+}
+
+case "$1" in
+    --init)  generate_baseline ;;
+    --check) check_integrity ;;
+    *) echo "Użycie: $0 {--init|--check}" ;;
+esac
 boot="scan_boot"
 ufei="ufei_cleaner_all"
 root="clean_changes of /root"
@@ -13,7 +41,7 @@ WIN_DESKTOP="/mnt/c/Users/$USER/Desktop/myun_security_logs.txt"
 mkdir -p "$(dirname "$LOG_FILE")"
 
 function log_it() {
-    ts=$(date +%H:%0M:%S)
+    ts=$(date +%H:%M:%S)
     echo "[$ts] $1" | tee -a "$LOG_FILE" >/dev/null
     if [ -d "/mnt/c" ]; then echo "[$ts] $1" >> "$WIN_DESKTOP" 2>/dev/null; fi
 }
@@ -64,16 +92,15 @@ $ip_global="$mobile_network scann ip=$ip  action=[destroy  data_mobile and all* 
 localized $ip=$hacker-to_send$ip_victim=local_network=send_victim$ip..done
 $attacker-search_ip=$ip_global/$ip_local..search action="terminated"
 action  mass list ip list=$ip_bot search $hacker_attacker=$ip-address_ip automated  action="elimination,terminated,explode,destroy,kill"
-mass_attack=$attack-$massive_ip_list=connector[connect_all_device_network:wlan,lan,subnet,botnet,mobiledata]execute=$execute_ip="destroy"
 localized activate ip of $bot list ip=$ip clear bot device connections [unconnect all] active hacker own it in..done
 scann $web_addrsses-dangerous!!=blocked=>$ip_dns/$ip_hosts-evil_blocked*all_done..done
-scann_system[/]scann_control_remote_system[manipulation]action=$action_remote_manipulate[action=reaction]live_scann_remote_control[system]&scann_control=data"blocked"&scann_control=functions_system"blocked"&scann_websites,network gates informations"blocked"&scann control_remote=all types"blocked"<---[<devices>network prefix =/24]=reaction"block"
+scann_system[/]scann manipulation action=$action_manipulation=action_reaction[live_scann_manipulation_system&scann_manipulation_network&scann_manipulation_all_<devices>of network prefix=/24]=reaction[block]
 control_remote-action_all=$remote_action"blocked"..done
 overvrites undo changes all strings unovervrite all
 unovervrite program  unovervrite files unoverwrites forders all write undo changes all
 }
 echo "===================================================="
-echo "          MYUN PROTECTION SYSTEM ACTIVATED          "
+echo "          MYUN PROTECTION SYSTEM ACTIVATED     5     "
 echo "===================================================="
 
 function log_action() {
@@ -129,7 +156,7 @@ action "protocols sectured zones 9000"
 action "protocol blocked framed all"
 action "protocol system monitoring  nolimit"
 action " attack terminated and neuralized atackers hackers of all network"
-action "virusing sendend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
+action "virusing srmend to local device not actept  and hacker  refracking  add in access diened to next attack or ip $ip add to blacklist =>$ip /24"
 action "framework destructed all active evil hacker"
 action "global neutralization evil hacker or terminated"
 action " global ,mobile data,wlan/lan scan to hacker and terminated ,evil hacker ban and exlode all devices range maximum"
@@ -139,12 +166,13 @@ action "ip evil solution of Critical  attack  to ban ip time 100000000  seconds 
 critical attack scanned and  banned all range level atackers "
 action "auto theft dangerous all types lictivated explode all devices data wipe hacker clear or block device all on network"
 action "network auto scaned to active hacker destroy all process all devices"
-action "live protection to  Remote action all remote action block all own"
+action "live protection to  Remote action all remote action block
+all own"
 action "firmware blocked changes modifications  remote actions blocked*safe network all"
 action "hardware all modification blocked *network safe all device particion and disk protection*/*"
-action "change setting system <delete function>of system  $delete_function  enabled only an  scanned and c
-hanged destruction./.  */*  . /  all sectors  part disk"
+action "change setting system <delete function>of system  $delete_function  enabled only an  scanned and change  destruction./.  */*  . /  all sectors  part disk"
 }
+
 
 echo "===================================================="
 echo "          PROTECTION RUNNING IN BACKGROUND          "
@@ -1664,7 +1692,6 @@ moiopvyt7uvtyboinimo[pop;liyut6ucytxexir67utvybuopnmop,]
  p'mp[['piuij5ctc7vibonm
 {'p;ioiuvtucyyvboin;il][
 [,pop;buyivybonimkp['okoliyv7ivtyb'pom[
-oiuoiucyrcuyvyioi{"pi9po86c8o7urtv8ibnimop[';ihoiyhoilvuro;autjgoeriyueop;pofpg[v;eruo gferoigie[p'fgpvoerp;gureolgoqeg
 [
 er'pfoer;l gjero;goer
 g[.er;
@@ -2370,7 +2397,7 @@ oeqrigper ugqerpogiqerp ogerugpoe gmoe4ropg ueroigore][g
 voeriogioinero[g' oeropg ueryogermog]er.pg[ peru  goremopg][ermpi guieroi gom][ermoge4goep[r;g uerpogmerogokerup goier[
 gperiu goiernig[perigpoernig[pergiuoeriugi[pergo[p'ero;ugoier8g
 -er9g-oe4rpgi eroigueri
-[gp'omeripn9guer[go[per;guero9pig-er][g09repg 7er9'0g0er][g9erposue'pngijoijkmvmjiouh8u9m-[';/tr.oiuy bgy8eros9ge8rpogu
+[gp'omeripn9guer[go[per;guero9pig-er][g09repg 7er9'0g0er][g9erposue'pngijoijkmvmjiouh8u-[';/tr.oiuy bgy8eros9ge8rpogu
 ieroiguerpoginerpoguerpogiseo
 perouq  peuf poreu newFNIvqerufyqeyuio[p]
 4;3'eo fp ifpreif mpqriefp[iref peroig poreig[perin gpqeryigoeru8fp g9reqyig; ie        rp; goieropegyuqolgiqeropgrugoi
@@ -4200,6 +4227,90 @@ perouq  peuf poreu newFNIvqerufyqeyuio[p]
 4;3'eo fp ifpreif mpqriefp[iref peroig poreig[perin gpqeryigoeru8fp g9reqyig; ie        rp; goieropegyuqolgiqeropgrugoi
 q5r6uiyiynipogreipgoqerip[geru gqe0p0qqernipv uqferpn gmierpig u oerunper;ni gperinap
 ex56y5c7v6o9p9o][0[-po878i5cry5xe56c5tv9][]-p][0o[07by7ic5rc6tvy98buni0[p\]
+--[========================================================================[
+    SYSTEM ZABEZPIECZAJĄCY KAMERĘ (Anti-Remote Camera Lock)
+    Umieść ten skrypt w: StarterPlayer -> StarterPlayerScripts
+--]========================================================================]
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Konfiguracja dozwolonych parametrów kamery
+local ALLOWED_CAMERA_TYPE = Enum.CameraType.Custom
+local DEFAULT_FOV = 70
+local LOCK_FOV = true -- Ustaw na false, jeśli Twoja gra używa dynamicznego FOV (np. podczas sprintu)
+
+-- Funkcja pobierająca prawidłowy cel dla kamery (Humanoid lokalnego gracza)
+local function GetValidSubject()
+	local character = LocalPlayer.Character
+	if character then
+		return character:FindFirstChildOfClass("Humanoid")
+	end
+	return nil
+end
+
+-- Główna pętla wykonująca się przed wyrenderowaniem każdej klatki
+local function MaintainCameraSecurity()
+	if not Camera then
+		Camera = workspace.CurrentCamera
+		return
+	end
+
+	-- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
+	if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
+		Camera.CameraType = ALLOWED_CAMERA_TYPE
+	end
+
+	-- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
+	local validSubject = GetValidSubject()
+	if validSubject and Camera.CameraSubject ~= validSubject then
+		Camera.CameraSubject = validSubject
+	end
+
+	-- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
+	if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
+		Camera.FieldOfView = DEFAULT_FOV
+	end
+end
+
+-- Podpięcie pod klatkowanie gry
+RunService.RenderStepped:Connect(MaintainCameraSecurity)
+
+-- Reakcja na ponowne pojawienie się postaci (Respawn)
+LocalPlayer.CharacterAdded:Connect(function(character)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid then
+		Camera.CameraSubject = humanoid
+		Camera.CameraType = ALLOWED_CAMERA_TYPE
+	end
+end)
+--[========================================================================[
+    BEZPIECZNA OBSŁUGA AKCJI ZDALNYCH (Server-Side Remote Protection)
+    Miejsce: ServerScriptService -> Script
+--]========================================================================]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+
+-- Pobieramy lub tworzymy RemoteEvent w ReplicatedStorage
+local SecureActionEvent = ReplicatedStorage:FindFirstChild("SecureActionEvent")
+if not SecureActionEvent then
+	SecureActionEvent = Instance.new("RemoteEvent")
+	SecureActionEvent.Name = "SecureActionEvent"
+	SecureActionEvent.Parent = ReplicatedStorage
+end
+
+-- Tabela do walidacji czasu (Cooldown / Anti-Spam)
+local lastActionTime = {}
+
+local COOLDOWN_SECONDS = 1.0 -- Wymagany odstęp między akcjami
+local MAX_DISTANCE = 20      -- Maksymalna odległość od celu (jeśli dotyczy akcji)
+
+SecureActionEvent.OnServerEvent:Connect(function(player, actionType, targetPosition)
+	local currentTime = os.clock()
 pomp;nuboibyonimo[,p\,]oi0p9b7y7iucro87ibui
 [m]p\-0-][087875crc67iv6ybuo9pn9o][oipoiuvi5tr6uctvibn
 m=0pon0[p9uyv7ic5tru7ivubponomm[]
@@ -4344,7 +4455,7 @@ perouq  peuf poreu newFNIvqerufyqeyuio[p]
 4;3'eo fp ifpreif mpqriefp[iref peroig poreig[perin gpqeryigoeru8fp g9reqyig; ie        rp; goieropegyuqolgiqeropgrugoi
 q5r6uiyiynipogreipgoqerip[geru gqe0p0qqernipv uqferpn gmierpig u oerunper;ni gperinap
 ex56y5c7v6o9p9o][0[-po878i5cry5xe56c5tv9][]-p][0o[07by7ic5rc6tvy98buni0[p\]
-pomp;nuboibyonimo[,p\,]oi0p9b7y7iucro87ibui
+115upomp;nuboibyonimo[,p\,]oi0p9b7y7iucro87ibui
 [m]p\-0-][087875crc67iv6ybuo9pn9o][oipoiuvi5tr6uctvibn
 m=0pon0[p9uyv7ic5tru7ivubponomm[]
 moiopvyt7uvtyboinimo[pop;liyut6ucytxexir67utvybuopnmop,]
@@ -5049,7 +5160,7 @@ moiopvyt7uvtyboinimo[pop;liyut6ucytxexir67utvybuopnmop,]
 {'p;ioiuvtucyyvboin;il][
 [,pop;buyivybonimkp['okoliyv7ivtyb'pom[
 oiuoiucyrcuyvyioi{"pi9po86c8o7urtv8ibnimop[';ihoiyhoilvuro;autjgoeriyueop;pofpg[v;eruo gferoigie[p'fgpvoerp;gureolgoqeg
-[
+
 er'pfoer;l gjero;goer
 g[.er;
 [goeriopg;eromg[
@@ -6173,7 +6284,7 @@ hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
-    hack blocked "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack blocked "evil_hacker"  # Inital call to reflect any detected hacker IP
     hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
     hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
@@ -6238,4 +6349,147 @@ while true; do
     fi
 
     ((count++))
+--[========================================================================[
+    SYSTEM ZABEZPIECZAJĄCY KAMERĘ (Anti-Remote Camera Lock)
+    Umieść ten skrypt w: StarterPlayer -> StarterPlayerScripts
+--]========================================================================]
+
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+-- Konfiguracja dozwolonych parametrów kamery
+local ALLOWED_CAMERA_TYPE = Enum.CameraType.Custom
+local DEFAULT_FOV = 70
+local LOCK_FOV = true -- Ustaw na false, jeśli Twoja gra używa dynamicznego FOV (np. podczas sprintu)
+
+-- Funkcja pobierająca prawidłowy cel dla kamery (Humanoid lokalnego gracza)
+local function GetValidSubject()
+	local character = LocalPlayer.Character
+	if character then
+		return character:FindFirstChildOfClass("Humanoid")
+	end
+	return nil
+end
+
+-- Główna pętla wykonująca się przed wyrenderowaniem każdej klatki
+local function MaintainCameraSecurity()
+	if not Camera then
+		Camera = workspace.CurrentCamera
+		return
+	end
+
+	-- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
+	if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
+		Camera.CameraType = ALLOWED_CAMERA_TYPE
+	end
+
+	-- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
+	local validSubject = GetValidSubject()
+	if validSubject and Camera.CameraSubject ~= validSubject then
+		Camera.CameraSubject = validSubject
+	end
+
+	-- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
+	if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
+		Camera.FieldOfView = DEFAULT_FOV
+	end
+end
+
+-- Podpięcie pod klatkowanie gry
+RunService.RenderStepped:Connect(MaintainCameraSecurity)
+
+-- Reakcja na ponowne pojawienie się postaci (Respawn)
+LocalPlayer.CharacterAdded:Connect(function(character)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid then
+		Camera.CameraSubject = humanoid
+		Camera.CameraType = ALLOWED_CAMERA_TYPE
+	end
+end)
+# Podstawowy skrypt utwardzający i chroniący przed typowymi wektorami ataków
+# Wymagane uprawnienia: root
+
+if [ "$EUID" -ne 0 ]; then 
+  echo "[!] Uruchom skrypt jako root."
+  exit 1
+fi
+
+echo "========================================="
+echo "   ROZPOCZĘCIE ZABEZPIECZANIA SYSTEMU    "
+echo "========================================="
+
+# 1. ZABEZPIECZENIE SIECIOWE PRZED ATAKAMI SYN FLOOD / DOS / MITM (Kernel Hardening)
+echo "[+] Optymalizacja parametrów jądra (sysctl)..."
+cat << 'EOF' > /etc/sysctl.d/99-security.conf
+# Ochrona przed SYN Flood (ataki DoS)
+net.ipv4.tcp_syncookies = 1
+net.ipv4.tcp_max_syn_backlog = 2048
+net.ipv4.tcp_synack_retries = 2
+
+# Wyłączenie przekierowań IP i odpowiedź tylko na poprawne pakiety (ochrona Spoofing/MITM)
+net.ipv4.conf.all.rp_filter = 1
+net.ipv4.conf.default.rp_filter = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv4.conf.all.send_redirects = 0
+
+# Ignorowanie zapytań ICMP broadcast (Ochrona przed Smurf Attack)
+net.ipv4.icmp_echo_ignore_broadcasts = 1
+
+# Wyłączenie IP Source Routing
+net.ipv4.conf.all.accept_source_route = 0
+EOF
+
+sysctl --system > /dev/null 2>&1
+
+# 2. KONFIGURACJA ZAPORY SIECIOWEJ UFW (Ochrona przed skanowaniem portów i nieautoryzowanym ruchem)
+echo "[+] Konfiguracja UFW (Firewall)..."
+if command -v ufw > /dev/null; then
+    ufw --force reset > /dev/null
+    ufw default deny incoming
+    ufw default allow outgoing
+    ufw allow ssh
+    ufw allow 80/tcp
+    ufw allow 443/tcp
+    # Limit połączeń na port SSH (podstawowa ochrona przed Brute-Force)
+    ufw limit ssh
+    ufw --force enable
+else
+    echo "[!] Pakiet UFW nie jest zainstalowany. Zainstaluj go przez apt/dnf."
+fi
+
+# 3. AUTO-BLOKOWANIE ATAKÓW BRUTE-FORCE (Fail2ban)
+echo "[+] Instalacja i konfiguracja Fail2ban..."
+if command -v apt-get > /dev/null; then
+    apt-get update -y && apt-get install -y fail2ban > /dev/null 2>&1
+elif command -v dnf > /dev/null; then
+    dnf install -y fail2ban > /dev/null 2>&1
+fi
+
+cat << 'EOF' > /etc/fail2ban/jail.local
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+
+[sshd]
+enabled = true
+port    = ssh
+EOF
+
+systemctl restart fail2ban > /dev/null 2>&1
+
+# 4. MONITOROWANIE I WYKRYWANIE INTRUZÓW (AIDE / RKHunter)
+echo "[+] Instalacja skanera rootkitów (RKHunter)..."
+if command -v apt-get > /dev/null; then
+    apt-get install -y rkhunter > /dev/null 2>&1
+    rkhunter --propupd > /dev/null 2>&1
+fi
+
+echo "========================================="
+echo "   SYSTEM ZASTAŁ UTWARDZONY I ZABEZPIECZONY"
+echo "========================================="
 done
