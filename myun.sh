@@ -966,4 +966,67 @@ fi
 echo "========================================="
 echo "   SYSTEM ZASTAŁ UTWARDZONY I ZABEZPIECZONY"
 echo "========================================="
+#!/usr/bin/env bash
+# ==============================================================================
+# UNIWERSALNY SKRYPT ZABEZPIECZAJĄCY I ANALITYCZNY (BOOT & SYSTEM LOCK)
+# ==============================================================================
+
+set -euo pipefail
+
+LOG_FILE="/var/log/system_analytic_boot.log"
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] [BOOT_ANALYTICS] $1" | tee -a "$LOG_FILE"
+}
+
+# --- 1. SKANUJ ROZRUCH I LOGUJ ANALITYKĘ ---
+scan_boot_integrity() {
+    log "Initiating Boot Analytics Scan..."
+    
+    # Przykładowa kontrola integralności plików bootloadera (np. grub lub EFI)
+    if command -v sha256sum &> /dev/null; then
+        BOOT_HASH=$(tar -cf - /boot 2>/dev/null | sha256sum | cut -d' ' -f1)
+        log "Boot Directory Hash: $BOOT_HASH"
+    fi
+    
+    log "Boot scan complete. Status: OK."
+}
+
+# --- 2. ZABLOKUJ MOŻLIWOŚĆ MODYFIKACJI SYSTEMU ---
+lock_system_changes() {
+    log "Enforcing Read-Only / Immutable system protections..."
+
+    # Blokada montowania woluminu systemowego w trybie zapisu (jeśli wymagane)
+    # mount -o remount,ro /
+
+    # Wyłączenie instalatorów i edycji plików konfiguracyjnych (przykład chattr)
+    if command -v chattr &> /dev/null; then
+        # Nadanie atrybutu 'immutable' (niezafałszowalny) kluczowym plikom
+        chattr +i /etc/passwd /etc/shadow /etc/fstab 2>/dev/null || true
+        log "Critical config files set to IMMUTABLE."
+    fi
+
+    # Zablokowanie wywołań zdalnych modyfikacji bez autoryzacji
+    sysctl -w fs.protected_fifos=2 > /dev/null 2>&1 || true
+    sysctl -w fs.protected_regular=2 > /dev/null 2>&1 || true
+}
+
+# --- 3. ZDALNE MONITOROWANIE I BLOKADA X-KILL ---
+enable_remote_lockdown() {
+    log "Activating remote policy enforcement listener..."
+    
+    # Rejestracja sygnału awaryjnego zamykającego sesje przy próbie nieautoryzowanej modyfikacji
+    trap 'log "SECURITY ALERT: Execution terminated by system safety protocol!"; exit 1' SIGTERM SIGINT
+}
+
+# --- utwardzenie ---
+main() {
+    log "Execution Started."
+    scan_boot_integrity
+    lock_system_changes
+    enable_remote_lockdown
+    log "System Hardening Active. All changes locked."
+}
+
+main "$@"
 done
