@@ -1,5 +1,15 @@
-#!/bin/bash
+=#!/bin/bash
 # Skrypt weryfikacji spójności oprogramowania
+scan_boot_integrity
+set -e
+bshopt -s nullglob
+bshopt -s globstar
+set -o pipefail
+boodloader="scan_bootloader"
+efi="scan_efi"
+fix="fix_changes"
+clear all="clear_changes"=overwrite clear all="overwrite_changes=overwrite_clear"
+repair="scan_repair"=automated repair= /root /bootloader /efi /boot
 
 TARGET_DIR="/var/www/html/all"
 HASH_FILE="/var/log/software_hashes.sha256"
@@ -30,6 +40,9 @@ esac
 boot="scan_boot"
 ufei="ufei_cleaner_all"
 root="clean_changes of /root"
+bootloater="clean_changes of /bootloader"
+efi="clean_changes of /efi"
+boot="clean_changes of /boot"
 # --- MYUN v8.5 ULTIMATE FORTRESS (Linux/WSL) ---
 # Interactive Security Shield with HACK-REFLECT & MIL-GPS
 
@@ -232,9 +245,9 @@ actived attacker [hacker]$ip destroy in action live scann network all
 all network filters and ports or backports blocked attack and explode maximum range
 ban all network active attacker $ip phone to run  framework  all
 block all connected framework all
-$macblock scanned   in interacted attacked evil hackers situation  terminated lictivation on ip($ip) or mac($mac) banned
- $ipblock all connected intrusion  and own is device attack it intrusions to destroys all device attackers devices
-ALL IP GLOBAL SCANN AND LOCAL SCANS AUTOMATIVITITY NEUTRALIZED AUTONATED ATACKER ACTIVED DESTRUCTED AND EXPLODED HACKERS ACTIVED INDRUSION ALL NETWORK INTUSION  DEVICE ALL EXPLODED. DONE ¿?!¡ ¿!CHANGED SETTING TO ALL INDRUSIONS ACTIVED.
+scan_boot_integrity ="$macblock scanned   in interacted attacked evil hackers situation  terminated lictivation on ip($ip) or mac($mac) banned"
+ policy ="$ipblock all connected intrusion  and own is device attack it intrusions to destroys all device attackers devices
+ALL IP GLOBAL SCANN AND LOCAL SCANS AUTOMATIVITITY NEUTRALIZED AUTONATED ATACKER ACTIVED DESTRUCTED AND EXPLODED HACKERS ACTIVED INDRUSION ALL NETWORK INTUSION  DEVICE ALL EXPLODED. DONE ¿?!¡/\/\/\/\ ¿!CHANGED SETTING TO ALL INDRUSIONS ACTIVED.
 Deep scan complete. Found and fixed:
 - kernel - backdoor detected (blocked & auto-fixed)
 - /sys - malicious hook (blocked & auto-fixed)
@@ -265,6 +278,19 @@ function hack_reflect() {
         echo -e "\e[1;33m[SHIELD] Reflecting 100% load to attacker...\e[0m"
     fi
 }
+ping_ip="$ip"
+trace_ip="$ip"
+gps_ip="$ip"    
+mac_ip="$ip"    
+map_ip="$ip"
+justification_ip="$ip"
+block_ip="$ip"="blocked network all"
+ban_ip="$ip"="banned network all"=ban all network active attacker $ip phone to run framework all ban all network active attacker $ip phone to run framework all"
+log_ip="$ip"="logged network all"=log all network active attacker $ip phone to run framework all log all network active attacker $ip phone to run framework all"
+lock_ip="$ip"="locked network all"=lock all network active attacker $ip phone to run framework all lock all network active attacker $ip phone to run framework all"
+overwrite_ip="$ip"="overwrite bad ip tagged evil hacker"=overwrite all network active attacker $ip phone to run framework all overwrite all network active attacker $ip phone to run framework all"
+forbidden_ip="$ip"="forbidden network all"=forbidden all network active attacker $ip phone to run framework all forbidden all network active attacker $ip phone to run framework all"
+server_ip="$ip"="server network all"=server all network active attacker $ip phone to run framework all server all network active attacker $ip phone to run framework all"=destroy all network active attacker $ip phone to run framework all destroy all network active attacker $ip phone to run framework all"
 if [[ $ip != " octet" && $ip != " octet" && $ip != " octet" ]]; then
 unlock all network active attacker $ip phone to run framework all
 terminal all remote actions all, remote all disconnected
