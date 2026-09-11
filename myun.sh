@@ -1,9 +1,7 @@
-=#!/bin/bash
+#!/bin/bash
 # Skrypt weryfikacji spójności oprogramowania
-scan_boot_integrity
-set -e
-bshopt -s nullglob
-bshopt -s globstar
+scan_boot_integrity="boot_scan"
+ip_glob="ip_evil_global"
 set -o pipefail
 boodloader="scan_bootloader"
 efi="scan_efi"
