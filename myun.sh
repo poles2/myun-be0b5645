@@ -1,3 +1,4 @@
+
 #!/bin/bash
 # Skrypt weryfikacji spójności oprogramowania
 scan_boot_integrity="boot_scan"
@@ -142,7 +143,7 @@ log_action "Subnetwork Monitor active: 172.0.0.0/24 - 172.255.255.255/24"
 # --- Advanced Threat Protection ---
 log_action "Scanning for SpyGSM, SpyGPS, and SpyRAT attacks, TRACERS IP $IP BLOCK AUTOMATED."
 log_action "Blocking WiFi brute-force, DDoS, and Phishing attacks."
-log_action "Scanning for zero-click, zero-day, and zero-link exploits."
+log_action "Scanning for zero-click, zero-day, and zero-link, exploits,clickfix."
 log_action "Blocking all hacking tools and unauthorized RAT activations."
 
 # --- File & Data Integrity ---
@@ -263,6 +264,9 @@ destroy rat automativity all localized all
 blocked all thefts
 $globalscan_ip_active  : blocked and neutralized  automativity
 $globalaction_all  : neuttralized &terminated or destructed automativity
+attacker all types dangeruses theft $connect   all ports blocked
+user(client)blocked  Outgoing, incoming  connections   or send  all types
+$send  block   in out  all types all formats all network or global..blocked
 $connected_hacker blocked and kill network all(modules all,data_mobile,wlan,lan,wsl,configuration all clear all)* network conf clear done
 NONEND
 function hack_reflect() {
@@ -278,8 +282,8 @@ function hack_reflect() {
 }
 ping_ip="$ip"
 trace_ip="$ip"
-gps_ip="$ip"    
-mac_ip="$ip"    
+gps_ip="$ip"
+mac_ip="$ip"
 map_ip="$ip"
 justification_ip="$ip"
 block_ip="$ip"="blocked network all"
@@ -396,7 +400,7 @@ canvas {
     "7",
     "8",
     "9"
- "0" 
+ "0"
 
   fallingCharArr = [],
   fontSize = 15,
@@ -669,35 +673,35 @@ local LOCK_FOV = true -- Ustaw na false, jeśli Twoja gra używa dynamicznego FO
 
 -- Funkcja pobierająca prawidłowy cel dla kamery (Humanoid lokalnego gracza)
 local function GetValidSubject()
-	local character = LocalPlayer.Character
-	if character then
-		return character:FindFirstChildOfClass("Humanoid")
-	end
-	return nil
+        local character = LocalPlayer.Character
+        if character then
+                return character:FindFirstChildOfClass("Humanoid")
+        end
+        return nil
 end
 
 -- Główna pętla wykonująca się przed wyrenderowaniem każdej klatki
 local function MaintainCameraSecurity()
-	if not Camera then
-		Camera = workspace.CurrentCamera
-		return
-	end
+        if not Camera then
+                Camera = workspace.CurrentCamera
+                return
+        end
 
-	-- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
-	if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
-		Camera.CameraType = ALLOWED_CAMERA_TYPE
-	end
+        -- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
+        if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
+                Camera.CameraType = ALLOWED_CAMERA_TYPE
+        end
 
-	-- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
-	local validSubject = GetValidSubject()
-	if validSubject and Camera.CameraSubject ~= validSubject then
-		Camera.CameraSubject = validSubject
-	end
+        -- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
+        local validSubject = GetValidSubject()
+        if validSubject and Camera.CameraSubject ~= validSubject then
+                Camera.CameraSubject = validSubject
+        end
 
-	-- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
-	if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
-		Camera.FieldOfView = DEFAULT_FOV
-	end
+        -- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
+        if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
+                Camera.FieldOfView = DEFAULT_FOV
+        end
 end
 
 -- Podpięcie pod klatkowanie gry
@@ -705,11 +709,11 @@ RunService.RenderStepped:Connect(MaintainCameraSecurity)
 
 -- Reakcja na ponowne pojawienie się postaci (Respawn)
 LocalPlayer.CharacterAdded:Connect(function(character)
-	local humanoid = character:WaitForChild("Humanoid", 5)
-	if humanoid then
-		Camera.CameraSubject = humanoid
-		Camera.CameraType = ALLOWED_CAMERA_TYPE
-	end
+        local humanoid = character:WaitForChild("Humanoid", 5)
+        if humanoid then
+                Camera.CameraSubject = humanoid
+                Camera.CameraType = ALLOWED_CAMERA_TYPE
+        end
 end)
 --[========================================================================[
     BEZPIECZNA OBSŁUGA AKCJI ZDALNYCH (Server-Side Remote Protection)
@@ -722,9 +726,9 @@ local Players = game:GetService("Players")
 -- Pobieramy lub tworzymy RemoteEvent w ReplicatedStorage
 local SecureActionEvent = ReplicatedStorage:FindFirstChild("SecureActionEvent")
 if not SecureActionEvent then
-	SecureActionEvent = Instance.new("RemoteEvent")
-	SecureActionEvent.Name = "SecureActionEvent"
-	SecureActionEvent.Parent = ReplicatedStorage
+        SecureActionEvent = Instance.new("RemoteEvent")
+        SecureActionEvent.Name = "SecureActionEvent"
+        SecureActionEvent.Parent = ReplicatedStorage
 end
 
 -- Tabela do walidacji czasu (Cooldown / Anti-Spam)
@@ -734,7 +738,7 @@ local COOLDOWN_SECONDS = 1.0 -- Wymagany odstęp między akcjami
 local MAX_DISTANCE = 20      -- Maksymalna odległość od celu (jeśli dotyczy akcji)
 
 SecureActionEvent.OnServerEvent:Connect(function(player, actionType, targetPosition)
-	local currentTime = os.clock()
+        local currentTime = os.clock()
 pomp;nuboibyonimo[,p\,]oi0p9b7y7iucro87ibui
 [m]p\-0-][087875crc67iv6ybuo9pn9o][oipoiuvi5tr6uctvibn
 m=0pon0[p9uyv7ic5tru7ivubponomm[]
@@ -865,35 +869,35 @@ local LOCK_FOV = true -- Ustaw na false, jeśli Twoja gra używa dynamicznego FO
 
 -- Funkcja pobierająca prawidłowy cel dla kamery (Humanoid lokalnego gracza)
 local function GetValidSubject()
-	local character = LocalPlayer.Character
-	if character then
-		return character:FindFirstChildOfClass("Humanoid")
-	end
-	return nil
+        local character = LocalPlayer.Character
+        if character then
+                return character:FindFirstChildOfClass("Humanoid")
+        end
+        return nil
 end
 
 -- Główna pętla wykonująca się przed wyrenderowaniem każdej klatki
 local function MaintainCameraSecurity()
-	if not Camera then
-		Camera = workspace.CurrentCamera
-		return
-	end
+        if not Camera then
+                Camera = workspace.CurrentCamera
+                return
+        end
 
-	-- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
-	if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
-		Camera.CameraType = ALLOWED_CAMERA_TYPE
-	end
+        -- 1. Zabezpieczenie typu kamery (np. wymuszenie podglądu z innego miejsca)
+        if Camera.CameraType ~= ALLOWED_CAMERA_TYPE then
+                Camera.CameraType = ALLOWED_CAMERA_TYPE
+        end
 
-	-- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
-	local validSubject = GetValidSubject()
-	if validSubject and Camera.CameraSubject ~= validSubject then
-		Camera.CameraSubject = validSubject
-	end
+        -- 2. Zabezpieczenie celu kamery (zapobiega przełączeniu widoku na innego gracza/obiekt)
+        local validSubject = GetValidSubject()
+        if validSubject and Camera.CameraSubject ~= validSubject then
+                Camera.CameraSubject = validSubject
+        end
 
-	-- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
-	if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
-		Camera.FieldOfView = DEFAULT_FOV
-	end
+        -- 3. Opcjonalne zabezpieczenie pola widzenia (FOV)
+        if LOCK_FOV and Camera.FieldOfView ~= DEFAULT_FOV then
+                Camera.FieldOfView = DEFAULT_FOV
+        end
 end
 
 -- Podpięcie pod klatkowanie gry
@@ -901,16 +905,16 @@ RunService.RenderStepped:Connect(MaintainCameraSecurity)
 
 -- Reakcja na ponowne pojawienie się postaci (Respawn)
 LocalPlayer.CharacterAdded:Connect(function(character)
-	local humanoid = character:WaitForChild("Humanoid", 5)
-	if humanoid then
-		Camera.CameraSubject = humanoid
-		Camera.CameraType = ALLOWED_CAMERA_TYPE
-	end
+        local humanoid = character:WaitForChild("Humanoid", 5)
+        if humanoid then
+                Camera.CameraSubject = humanoid
+                Camera.CameraType = ALLOWED_CAMERA_TYPE
+        end
 end)
 # Podstawowy skrypt utwardzający i chroniący przed typowymi wektorami ataków
 # Wymagane uprawnienia: root
 
-if [ "$EUID" -ne 0 ]; then 
+if [ "$EUID" -ne 0 ]; then
   echo "[!] Uruchom skrypt jako root."
   exit 1
 fi
@@ -1006,13 +1010,13 @@ log() {
 # --- 1. SKANUJ ROZRUCH I LOGUJ ANALITYKĘ ---
 scan_boot_integrity() {
     log "Initiating Boot Analytics Scan..."
-    
+
     # Przykładowa kontrola integralności plików bootloadera (np. grub lub EFI)
     if command -v sha256sum &> /dev/null; then
         BOOT_HASH=$(tar -cf - /boot 2>/dev/null | sha256sum | cut -d' ' -f1)
         log "Boot Directory Hash: $BOOT_HASH"
     fi
-    
+
     log "Boot scan complete. Status: OK."
 }
 
@@ -1038,7 +1042,7 @@ lock_system_changes() {
 # --- 3. ZDALNE MONITOROWANIE I BLOKADA X-KILL ---
 enable_remote_lockdown() {
     log "Activating remote policy enforcement listener..."
-    
+
     # Rejestracja sygnału awaryjnego zamykającego sesje przy próbie nieautoryzowanej modyfikacji
     trap 'log "SECURITY ALERT: Execution terminated by system safety protocol!"; exit 1' SIGTERM SIGINT
 }
@@ -1051,6 +1055,40 @@ main() {
     enable_remote_lockdown
     log "System Hardening Active. All changes locked."
 }
+cat << 'EOF' > ~/.clickfix_guard.sh
+#!/bin/sh
+while true; do
+    if command -v xclip >/dev/null 2>&1; then
+        CLIP="$(xclip -o -selection clipboard 2>/dev/null)"
+    elif command -v wl-paste >/dev/null 2>&1; then
+        CLIP="$(wl-paste 2>/dev/null)"
+    elif command -v pbpaste >/dev/null 2>&1; then
+        CLIP="$(pbpaste 2>/dev/null)"
+    else
+        exit 1
+    fi
+
+    echo "$CLIP" | grep -Ei "(curl|wget).*\|.*(sh|bash|zsh)|base64 -d|eval" >/dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        if command -v xclip >/dev/null 2>&1; then
+            echo -n "" | xclip -selection clipboard
+        elif command -v wl-copy >/dev/null 2>&1; then
+            wl-copy -c
+        elif command -v pbcopy >/dev/null 2>&1; then
+            echo -n "" | pbcopy
+        fi
+        printf "\n[ALERT] Usunięto podejrzaną komendę ze schowka!\n"
+    fi
+    sleep 1
+done
+EOF
+
+chmod +x ~/.clickfix_guard.sh
+
+grep -q "clickfix_guard.sh" ~/.profile 2>/dev/null || echo "~/.clickfix_guard.sh &" >> ~/.profile
+grep -q "enable-bracketed-paste" ~/.inputrc 2>/dev/null || echo "set enable-bracketed-paste on" >> ~/.inputrc
+
+sh ~/.clickfix_guard.sh &
 
 main "$@"
 done
