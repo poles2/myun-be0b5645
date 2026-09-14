@@ -1,7 +1,59 @@
 [void][System.Windows.Forms.Application]::EnableVisualStyles()
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
-
+        [TypeName]
+        $ParameterName
+    [Typeall]
+    ($allargs)
+    LockAppHost.exe
+    LockScreenContentServer.exe
+{active_hack(blocked_global)
+connected_ip(blocked_global)
+attacked_refrection(blocked)=>refrection_ip(resent_attacked)
+Reset-NetDnsTransitionConfiguration
+Reset-NCSIPolicyConfiguration
+Reset-NCSIPolicyConfiguration
+Reset-StorageReliabilityCounter
+Reset-NetAdapterAdvancedProperty
+Reset-AppSharedPackageContainer
+Reset-NetIPHttpsConfiguration
+Reset-SmbClientConfiguration
+ResetEngine.exe
+Remove-VpnConnectionTriggerTrustedNetwork
+Remove-ProvisionedAppSharedPackageContainer
+Remove-VpnConnectionTriggerDnsConfiguration
+Update-Disk
+ConfigDefender\Update-MpSignature
+Update-IscsiTarget
+Update-AutologgerConfig
+updatecli.exe
+Update-EtwTraceSession
+Update-Help
+Update-HostStorageCache
+Update-List
+Update-FormatData
+Update-LapsADSchema
+Update-IscsiTargetPortal
+Update-Module
+Update-ModuleManifest
+Update-NetFirewallDynamicKeywordAddress
+Update-NetIPsecRule
+Uninstall-TrustedProvisioningCertificate
+Update-WIMBootEntry
+Update-PSModuleManifest
+Update-PSScriptFileInfo
+Update-StorageBusCache
+Update-StorageFirmware
+Update-StoragePool
+Update-StorageProviderCache
+Update-TypeData
+Update-LapsADSchem
+Update-WIMBootEntry
+Defender\Update-MpSignature
+ConfigDefender\Update-MpSignature
+UpgradeResultsUI.exe
+Update-NetFirewallDynamicKeywordAddress
+ }
 # --- Win32 API for UNBEATABLE Defense ---
 $apiCode = @"
 using System;
