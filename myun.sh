@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 set -uo pipefail
+umask 077
 
 MYUN_REFRESH_SECONDS="${MYUN_REFRESH_SECONDS:-5}"
 MYUN_LOG="${MYUN_LOG:-${HOME:-/tmp}/.myun-wsl-scan.log}"
 MYUN_STATUS_FILE="${MYUN_STATUS_FILE:-${HOME:-/tmp}/.myun-scan-status}"
 MYUN_EXCLUSIONS_FILE="${MYUN_EXCLUSIONS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/exclusions.txt}"
 MYUN_REJECTED_IPS_FILE="${MYUN_REJECTED_IPS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/rejected-ips.txt}"
+
+safe_output_path() {
+  local path="$1" parent
+  [[ -n "$path" && ! -L "$path" ]] || {
+    printf 'Refusing unsafe symlink output path: %s\n' "$path" >&2
+    return 1
+  }
+  parent="$(dirname -- "$path")"
+  [[ -d "$parent" ]] || mkdir -p -- "$parent"
+  [[ ! -L "$parent" ]]
+}
 
 load_exclusions() {
   local exclusion
@@ -239,6 +251,77 @@ adb_command() {
   adb devices
 }
 
+adb_target_args() {
+  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
+    printf '%s\n' '-s' "$MYUN_ADB_SERIAL"
+  fi
+}
+
+adb_require_authorized() {
+  local adb_serial="${MYUN_ADB_SERIAL:-}" state serial
+  local -a adb_target=()
+  command -v adb >/dev/null 2>&1 || {
+    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
+    return 127
+  }
+  if [[ -n "$adb_serial" ]]; then
+    adb_target=(-s "$adb_serial")
+    state="$(adb "${adb_target[@]}" get-state 2>/dev/null || true)"
+    [[ "$state" == 'device' ]] || {
+      printf 'ADB device is not authorized or unavailable: %s\n' "$adb_serial" >&2
+      printf 'Unlock the phone and accept the USB/Wi-Fi debugging prompt.\n' >&2
+      return 1
+    }
+    return 0
+  fi
+  while IFS=$'\t ' read -r serial state _; do
+    [[ -n "$serial" && "$state" == 'device' ]] && return 0
+  done < <(adb devices 2>/dev/null | sed '1d;/^[[:space:]]*$/d')
+  printf 'No authorized ADB device is connected.\n' >&2
+  printf 'Unlock the phone and accept the USB/Wi-Fi debugging prompt.\n' >&2
+  return 1
+}
+
+adb_package_installed() {
+  local package_name="$1"
+  local -a adb_target=()
+  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
+    adb_target=(-s "$MYUN_ADB_SERIAL")
+  fi
+  adb "${adb_target[@]}" shell pm path "$package_name" 2>/dev/null | grep -q '^package:'
+}
+
+adb_permission_status() {
+  local package_name="$1" permission
+  local -a adb_target=()
+  shift
+  [[ "$package_name" =~ ^[A-Za-z0-9_.]+$ ]] || {
+    printf 'Invalid Android package name: %s\n' "$package_name" >&2
+    return 2
+  }
+  [[ $# -gt 0 ]] || {
+    printf 'At least one Android permission is required.\n' >&2
+    return 2
+  }
+  adb_require_authorized || return
+  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
+    adb_target=(-s "$MYUN_ADB_SERIAL")
+  fi
+  adb_package_installed "$package_name" || {
+    printf 'Package is not installed on the selected device: %s\n' "$package_name" >&2
+    return 1
+  }
+  for permission in "$@"; do
+    [[ "$permission" =~ ^[A-Za-z0-9_.]+$ ]] || {
+      printf 'Invalid Android permission: %s\n' "$permission" >&2
+      return 2
+    }
+    adb "${adb_target[@]}" shell dumpsys package "$package_name" 2>/dev/null |
+      grep -E "^[[:space:]]*${permission}(:|[[:space:]])" ||
+      printf 'Permission not reported for %s: %s\n' "$package_name" "$permission"
+  done
+}
+
 adb_permission() {
   local action="$1" package_name="$2" permission adb_serial
   local -a adb_target=()
@@ -260,9 +343,19 @@ adb_permission() {
     printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
     return 127
   }
+  adb_require_authorized || return
+  adb_package_installed "$package_name" || {
+    printf 'Package is not installed on the selected device: %s\n' "$package_name" >&2
+    return 1
+  }
   for permission in "$@"; do
     [[ "$permission" =~ ^[A-Za-z0-9_.]+$ ]] || {
       printf 'Invalid Android permission: %s\n' "$permission" >&2
+      return 2
+    }
+    [[ "$permission" != *MANAGE_EXTERNAL_STORAGE* && "$permission" != *WRITE_SETTINGS* && \
+      "$permission" != *PACKAGE_USAGE_STATS* ]] || {
+      printf 'Refusing special Android permission through this helper: %s\n' "$permission" >&2
       return 2
     }
     if adb "${adb_target[@]}" shell pm "$action" "$package_name" "$permission"; then
@@ -272,6 +365,41 @@ adb_permission() {
       return 1
     fi
   done
+}
+
+security_check() {
+  local path directory insecure_path=0
+  printf '[SECURITY CHECK: READ-ONLY]\n'
+  printf 'Device: %s\n' "$(detect_device_type)"
+  printf 'User: %s (EUID=%s)\n' "$(whoami 2>/dev/null || printf unknown)" "${EUID:-unknown}"
+  if [[ "${EUID:-1}" -eq 0 ]]; then
+    printf 'WARNING: running as root increases impact of mistakes.\n'
+  else
+    printf 'OK: running without root.\n'
+  fi
+  printf 'ADB: '
+  if command -v adb >/dev/null 2>&1; then
+    printf 'installed\n'
+    adb devices 2>/dev/null | sed '1d;/^[[:space:]]*$/d' || true
+  else
+    printf 'not installed\n'
+  fi
+  printf 'PATH checks:\n'
+  IFS=: read -r -a security_path_entries <<< "${PATH:-}"
+  for directory in "${security_path_entries[@]}"; do
+    [[ -d "$directory" ]] || continue
+    if [[ -w "$directory" && ! -O "$directory" ]]; then
+      printf 'WARNING: writable PATH directory not owned by current user: %s\n' "$directory"
+      insecure_path=1
+    fi
+  done
+  [[ "$insecure_path" -eq 0 ]] && printf 'OK: no suspicious writable PATH directory found.\n'
+  for path in "$MYUN_LOG" "$MYUN_STATUS_FILE"; do
+    if [[ -e "$path" && -L "$path" ]]; then
+      printf 'WARNING: refusing trusted output symlink: %s\n' "$path"
+    fi
+  done
+  printf 'No system files, network rules, or Android settings were modified.\n'
 }
 
 detect_device_type() {
@@ -350,13 +478,16 @@ ip_scan() {
   done
   printf '\nScan state: scanned=%s safe=%s rejected=%s unclassified=%s\n' \
     "$scanned_count" "$safe_count" "$rejected_count" "$unclassified_count"
+  safe_output_path "$MYUN_STATUS_FILE" || return 1
   printf '%s\n' "last_scan=$(date '+%Y-%m-%d %H:%M:%S')" > "$MYUN_STATUS_FILE"
   printf '%s\n' "scanned=$scanned_count" "safe=$safe_count" "rejected=$rejected_count" "unclassified=$unclassified_count" >> "$MYUN_STATUS_FILE"
   printf '\nNo network changes were made.\n'
 }
 
 show_scan_status() {
-  if [[ -f "$MYUN_STATUS_FILE" ]]; then
+  if [[ -L "$MYUN_STATUS_FILE" ]]; then
+    printf 'Refusing unsafe symlink status path: %s\n' "$MYUN_STATUS_FILE" >&2
+  elif [[ -f "$MYUN_STATUS_FILE" ]]; then
     printf 'Scan status file: %s\n' "$MYUN_STATUS_FILE"
     cat "$MYUN_STATUS_FILE"
   else
@@ -365,7 +496,53 @@ show_scan_status() {
 }
 
 log_scan() {
+  safe_output_path "$MYUN_LOG" || return 1
   printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$MYUN_LOG"
+}
+
+process_audit() {
+  printf '[PROCESS AUDIT: READ-ONLY]\n'
+  if command -v ps >/dev/null 2>&1; then
+    ps -eo user,pid,ppid,comm,args --sort=pid 2>/dev/null || ps 2>/dev/null
+  else
+    printf 'ps is unavailable; process audit skipped.\n'
+  fi
+  printf '\nNo process was stopped or modified.\n'
+}
+
+network_audit() {
+  printf '[NETWORK AUDIT: READ-ONLY]\n'
+  if command -v ss >/dev/null 2>&1; then
+    ss -lntup 2>/dev/null || ss -lnt 2>/dev/null
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -lntup 2>/dev/null || netstat -lnt 2>/dev/null
+  else
+    printf 'ss/netstat is unavailable; network audit skipped.\n'
+  fi
+  printf '\nNo firewall or network settings were changed.\n'
+}
+
+integrity_check() {
+  local path
+  command -v sha256sum >/dev/null 2>&1 || {
+    printf 'sha256sum is unavailable; integrity check skipped.\n' >&2
+    return 127
+  }
+  [[ $# -gt 0 ]] || {
+    printf 'Usage: %s --integrity-check FILE...\n' "${0##*/}" >&2
+    return 2
+  }
+  printf '[FILE INTEGRITY: READ-ONLY]\n'
+  for path in "$@"; do
+    if [[ -f "$path" && ! -L "$path" ]]; then
+      sha256sum -- "$path"
+    elif [[ -L "$path" ]]; then
+      printf 'Skipped symlink: %s\n' "$path" >&2
+    else
+      printf 'File unavailable: %s\n' "$path" >&2
+    fi
+  done
+  printf 'No files were modified.\n'
 }
 
 show_header() {
@@ -420,7 +597,9 @@ show_live_dashboard() {
 }
 
 show_logs() {
-  if [[ -f "$MYUN_LOG" ]]; then
+  if [[ -L "$MYUN_LOG" ]]; then
+    printf 'Refusing unsafe symlink log path: %s\n' "$MYUN_LOG" >&2
+  elif [[ -f "$MYUN_LOG" ]]; then
     tail -n 25 "$MYUN_LOG"
   else
     printf 'No log file yet. Run --scan or --scan-once first.\n'
@@ -428,13 +607,18 @@ show_logs() {
 }
 
 usage() {
-  printf 'Usage: %s [--scan | --scan-once | --device | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--scan | --scan-once | --device | --security-check | --process-audit | --network-audit | --integrity-check FILE... | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --adb-status PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
   printf '  --device       detect phone/Android or PC platform\n'
+  printf '  --security-check read-only local runtime and ADB security checks\n'
+  printf '  --process-audit read-only process inventory\n'
+  printf '  --network-audit read-only listening socket inventory\n'
+  printf '  --integrity-check FILE... print SHA-256 hashes without changing files\n'
   printf '  --adb-devices  list connected Android devices through ADB\n'
   printf '  --adb-grant    grant selected runtime permissions through ADB\n'
   printf '  --adb-revoke   revoke selected runtime permissions through ADB\n'
+  printf '  --adb-status   show selected package permission status through ADB\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --ip-scan      list scanned, safe, rejected and unclassified IPs\n'
   printf '  --status        show the latest scan state and counters\n'
@@ -466,16 +650,33 @@ case "${1:---scan}" in
   --device)
     detect_device_type
     ;;
+  --security-check)
+    security_check
+    ;;
+  --process-audit)
+    process_audit
+    ;;
+  --network-audit)
+    network_audit
+    ;;
+  --integrity-check)
+    shift
+    integrity_check "$@"
+    ;;
   --adb-devices)
     adb_command
     ;;
   --adb-grant|--adb-revoke)
-    [[ $# -ge 4 ]] || { usage >&2; exit 2; }
+    [[ $# -ge 3 ]] || { usage >&2; exit 2; }
     if [[ "$1" == '--adb-grant' ]]; then
       adb_permission grant "$2" "${@:3}"
     else
       adb_permission revoke "$2" "${@:3}"
     fi
+    ;;
+  --adb-status)
+    [[ $# -ge 3 ]] || { usage >&2; exit 2; }
+    adb_permission_status "$2" "${@:3}"
     ;;
   --vuln-scan)
     vulnerability_scan "${2:-/}"
