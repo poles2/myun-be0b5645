@@ -58,6 +58,10 @@ remove_exclusion() {
 vulnerability_scan() {
   local root="${1:-/}"
   local item count=0
+  if is_android_without_root && [[ $# -eq 0 ]]; then
+    root="${HOME:-/data/data/com.termux/files/home}"
+    printf 'Android without root: limiting filesystem audit to %s.\n' "$root"
+  fi
   [[ -d "$root" ]] || { printf 'Scan root does not exist: %s\n' "$root" >&2; return 2; }
   load_exclusions
   printf 'Read-only vulnerability scan: %s\n' "$root"
@@ -214,15 +218,67 @@ auto_defend() {
   block_rejected_ips
 }
 
+is_android() {
+  local kernel_info android_sdk
+  kernel_info="$(uname -a 2>/dev/null || true)"
+  android_sdk="$(getprop ro.build.version.sdk 2>/dev/null || true)"
+  [[ -n "${ANDROID_ROOT:-}" || -n "${ANDROID_DATA:-}" || -n "${TERMUX_VERSION:-}" || \
+    -f /system/bin/app_process || -f /system/bin/app_process64 || \
+    -f /system/build.prop || "$kernel_info" == *[Aa]ndroid* || "$android_sdk" =~ ^[0-9]+$ ]]
+}
+
 is_android_without_root() {
-  [[ -n "${ANDROID_ROOT:-}" || -n "${TERMUX_VERSION:-}" || -f /system/bin/app_process ]] && [[ $EUID -ne 0 ]]
+  is_android && [[ $EUID -ne 0 ]]
+}
+
+adb_command() {
+  command -v adb >/dev/null 2>&1 || {
+    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
+    return 127
+  }
+  adb devices
+}
+
+adb_permission() {
+  local action="$1" package_name="$2" permission adb_serial
+  local -a adb_target=()
+  shift 2
+
+  [[ "$package_name" =~ ^[A-Za-z0-9_.]+$ ]] || {
+    printf 'Invalid Android package name: %s\n' "$package_name" >&2
+    return 2
+  }
+  [[ $# -gt 0 ]] || {
+    printf 'At least one Android permission is required.\n' >&2
+    return 2
+  }
+  adb_serial="${MYUN_ADB_SERIAL:-}"
+  if [[ -n "$adb_serial" ]]; then
+    adb_target=(-s "$adb_serial")
+  fi
+  command -v adb >/dev/null 2>&1 || {
+    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
+    return 127
+  }
+  for permission in "$@"; do
+    [[ "$permission" =~ ^[A-Za-z0-9_.]+$ ]] || {
+      printf 'Invalid Android permission: %s\n' "$permission" >&2
+      return 2
+    }
+    if adb "${adb_target[@]}" shell pm "$action" "$package_name" "$permission"; then
+      printf '%s: %s -> %s\n' "$action" "$permission" "$package_name"
+    else
+      printf 'ADB could not %s %s for %s.\n' "$action" "$permission" "$package_name" >&2
+      return 1
+    fi
+  done
 }
 
 detect_device_type() {
   local kernel_info
   kernel_info="$(uname -a 2>/dev/null || true)"
 
-  if [[ -n "${TERMUX_VERSION:-}" || -n "${ANDROID_ROOT:-}" || -f /system/bin/app_process ]]; then
+  if is_android; then
     printf 'PHONE (Android/Termux)\n'
   elif [[ -n "${WSL_DISTRO_NAME:-}" || "$kernel_info" == *Microsoft* || "$kernel_info" == *microsoft* ]]; then
     printf 'PC (WSL)\n'
@@ -372,10 +428,13 @@ show_logs() {
 }
 
 usage() {
-  printf 'Usage: %s [--scan | --scan-once | --device | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--scan | --scan-once | --device | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
   printf '  --device       detect phone/Android or PC platform\n'
+  printf '  --adb-devices  list connected Android devices through ADB\n'
+  printf '  --adb-grant    grant selected runtime permissions through ADB\n'
+  printf '  --adb-revoke   revoke selected runtime permissions through ADB\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --ip-scan      list scanned, safe, rejected and unclassified IPs\n'
   printf '  --status        show the latest scan state and counters\n'
@@ -406,6 +465,17 @@ case "${1:---scan}" in
     ;;
   --device)
     detect_device_type
+    ;;
+  --adb-devices)
+    adb_command
+    ;;
+  --adb-grant|--adb-revoke)
+    [[ $# -ge 4 ]] || { usage >&2; exit 2; }
+    if [[ "$1" == '--adb-grant' ]]; then
+      adb_permission grant "$2" "${@:3}"
+    else
+      adb_permission revoke "$2" "${@:3}"
+    fi
     ;;
   --vuln-scan)
     vulnerability_scan "${2:-/}"
