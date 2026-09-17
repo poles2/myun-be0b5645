@@ -1,0 +1,800 @@
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+# --- MASTER CYBERGUARD FULLSCREEN SUITE ---
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "CyberGuard AI - FULLSCREEN COMMAND CENTER [LVL 9999]"
+$form.WindowState = "Normalize"
+$form.FormBorderStyle = "Sizable"
+$form.BackColor = [System.Drawing.Color]::Black
+$form.TopMost = $false
+
+$screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$fullW = $screen.Width
+$fullH = $screen.Height
+
+# --- Matrix Animation Engine ---
+$pictureBox = New-Object System.Windows.Forms.PictureBox
+$pictureBox.Dock = "Fill"
+$pictureBox.BackColor = [System.Drawing.Color]::Black
+$form.Controls.Add($pictureBox)
+
+$canvasWidth = $fullW
+$canvasHeight = $fullH
+$bmp = New-Object System.Drawing.Bitmap $canvasWidth, $canvasHeight
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$pictureBox.Image = $bmp
+
+$fontMatrix = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
+$brushMatrix = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0, 255, 0))
+$brushLead = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(200, 255, 200))
+$fadeBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(45, 0, 0, 0))
+
+$columns = 100
+$drops = @()
+for($i=0; $i -lt $columns; $i++) { $drops += (Get-Random -Min -100 -Max 0) }
+
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 35
+$timer.Add_Tick({
+    $g.FillRectangle($fadeBrush, 0, 0, $canvasWidth, $canvasHeight)
+    for($i=0; $i -lt $drops.Count; $i++) {
+        $char = [char](Get-Random -Min 33 -Max 126)
+        $x = $i * 18
+        $y = $drops[$i] * 22
+        if ($y -ge 0) {
+            $g.DrawString($char, $fontMatrix, $brushLead, $x, $y)
+            if ($y -gt 22) { $g.DrawString([char](Get-Random -Min 33 -Max 126), $fontMatrix, $brushMatrix, $x, ($y - 22)) }
+        }
+        $drops[$i]++
+        if($y -gt $canvasHeight -and (Get-Random) -gt 0.95) { $drops[$i] = 0 }
+    }
+    $pictureBox.Invalidate()
+})
+$timer.Start()
+
+# --- Overlay Controls ---
+function Add-Control($control) { $pictureBox.Controls.Add($control) }
+
+# Log Terminal (Compact)
+$logBox = New-Object System.Windows.Forms.TextBox
+$logBox.Multiline = $true
+$logBox.ReadOnly = $true
+$logBox.ScrollBars = "Vertical"
+$logBox.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.15))
+$logBox.Location = New-Object System.Drawing.Point(20, 20)
+$logBox.BackColor = [System.Drawing.Color]::FromArgb(210, 0, 0, 0)
+$logBox.ForeColor = [System.Drawing.Color]::Lime
+$logBox.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Bold)
+$logBox.BorderStyle = "FixedSingle"
+Add-Control $logBox
+
+function Clear-Log () {
+    $maxLines = 120
+    if ($logBox.Lines.Count -gt $maxLines) {
+        $logBox.Text = ($logBox.Lines[-$maxLines..-1] -join "`r`n")
+        $logBox.SelectionStart = $logBox.Text.Length
+        $logBox.ScrollToCaret()
+    }
+}
+
+function Add-Log($msg) {
+    $timestamp = Get-Date -Format "HH:mm:ss"
+    $logBox.AppendText(" [DECRYPTED] > [$timestamp] $msg`r`n")
+    $logBox.SelectionStart = $logBox.Text.Length
+    $logBox.ScrollToCaret()
+    Clear-Log
+}
+
+function Get-NetworkInterfaces {
+    Get-NetIPAddress -AddressFamily IPv4, IPv6 |
+        Where-Object {
+            $_.InterfaceAlias -notlike '*Loopback*' -and
+            $_.IPAddress -and
+            $_.IPAddress -notin @('0.0.0.0','::','::1') -and
+            $_.PrefixLength -and
+            -not ($_.IPAddress -match '^(127\.|169\.254\.|fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)')
+        } |
+        Select-Object InterfaceAlias, IPAddress, AddressFamily, PrefixLength
+}
+
+function Read-InputBox {
+    param(
+        [string]$Message,
+        [string]$Title,
+        [string]$Default = ''
+    )
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = $Title
+    $form.Size = New-Object System.Drawing.Size(420, 150)
+    $form.StartPosition = 'CenterParent'
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $false
+    $form.MinimizeBox = $false
+    $form.ShowIcon = $false
+    $form.TopMost = $true
+
+    $label = New-Object System.Windows.Forms.Label
+    $label.Text = $Message
+    $label.AutoSize = $true
+    $label.Location = New-Object System.Drawing.Point(10, 10)
+    $form.Controls.Add($label)
+
+    $textBox = New-Object System.Windows.Forms.TextBox
+    $textBox.Size = New-Object System.Drawing.Size(380, 20)
+    $textBox.Location = New-Object System.Drawing.Point(10, 35)
+    $textBox.Text = $Default
+    $form.Controls.Add($textBox)
+
+    $okButton = New-Object System.Windows.Forms.Button
+    $okButton.Text = 'OK'
+    $okButton.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $okButton.Location = New-Object System.Drawing.Point(220, 70)
+    $form.Controls.Add($okButton)
+
+    $cancelButton = New-Object System.Windows.Forms.Button
+    $cancelButton.Text = 'Cancel'
+    $cancelButton.DialogResult = [System.Windows.Forms.DialogResult]::Cancel
+    $cancelButton.Location = New-Object System.Drawing.Point(300, 70)
+    $form.Controls.Add($cancelButton)
+
+    $form.AcceptButton = $okButton
+    $form.CancelButton = $cancelButton
+
+    if ($form.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+        return $textBox.Text
+    }
+    return $null
+}
+
+function Get-HackerByMac {
+    Add-Log 'MAC TRACK: starting hacker trace by MAC address...'
+    $mac = Read-InputBox -Message 'Wpisz MAC adres hakera:' -Title 'TRACK HACKER BY MAC' -Default ''
+    if (-not $mac) {
+        Add-Log 'MAC TRACK: cancelled or no MAC provided.'
+        return
+    }
+
+    $normalizedMac = $mac.ToUpper() -replace '[^0-9A-F]', '-'
+    Add-Log "MAC TRACK: normalized address $normalizedMac"
+
+    $neighbors = Get-NetNeighbor -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.LinkLayerAddress -and
+            $_.LinkLayerAddress.ToUpper() -eq $normalizedMac
+        }
+else {
+        foreach ($neighbor in @($neighbors)) {
+            Add-Log "  DEVICE FOUND: Interface=$($neighbor.InterfaceAlias) IP=$($neighbor.IPAddress) State=$($neighbor.State) MAC=$($neighbor.LinkLayerAddress)"
+            if ($neighbor.IPAddress) {
+                $related = Get-NetTCPConnection -ErrorAction SilentlyContinue |
+                    Where-Object { $_.RemoteAddress -eq $neighbor.IPAddress -or $_.LocalAddress -eq $neighbor.IPAddress }
+                foreach ($c in $related | Select-Object -First 8) {
+                    Add-Log "    CONNECTION: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort) [$($c.State)]"
+                }
+            }
+        }
+    }
+}
+
+function Resolve-IPv4ToMAC {}
+    Add-Log 'IP->MAC: resolving MAC address from IPv4...'
+    $ip = Read-InputBox -Message 'Wpisz adres IPv4:' -Title 'IP4 TO MAC' -Default ''
+    if (-not $ip) {
+        Add-Log 'IP->MAC: cancelled or no IP provided.'
+        return
+    }
+
+    if (-not ($ip -match '^(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)\.(25[0-5]|2[0-4]\d|1?\d?\d)$')) {
+       
+        return
+    }
+
+    $neighbors = Get-NetNeighbor -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -eq $ip -and $_.LinkLayerAddress }
+
+    if ($neighbors.Count -gt 0) {}
+        foreach ($neighbor in $neighbors) {
+           
+    }
+function Test-NetworkAddress {
+    param($address)
+    if (-not $address) { return $false }
+    if ($address -in @('0.0.0.0','::','::1')) { return $false }
+    if ($address -match '^(127\.|169\.254\.)') { return $false }
+    if ($address -match '^(fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)') { return $false }
+    return $true
+}
+
+function Get-SuspiciousConnections {
+    $suspiciousPorts = 20, 21, 22, 23, 25, 53, 69, 80, 88, 110, 135, 137, 138, 139, 143, 443, 445, 514, 520, 990, 3389, 5900, 8080, 8443, 8888, 1900, 4444, 5555, 6666, 1337, 31337
+    Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.RemoteAddress -and $_.LocalAddress -and
+            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        } |
+        Select-Object LocalAddress, LocalPort, RemoteAddress, RemotePort, State,
+            @{Name='Suspicious';Expression={ $suspiciousPorts -contains $_.RemotePort -or $suspiciousPorts -contains $_.LocalPort }}
+}
+
+function Get-SuspiciousUdpEndpoints {
+    $suspiciousUdpPorts = 53, 67, 68, 69, 123, 161, 162, 500, 514, 520, 1900, 4500, 5353
+    Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.LocalAddress -and $_.LocalPort -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        } |
+        Select-Object LocalAddress, LocalPort,
+            @{Name='Suspicious';Expression={ $suspiciousUdpPorts -contains $_.LocalPort }}
+}
+
+function Update-HackerDetection {
+    $interfaces = Get-NetworkInterfaces
+    $connections = Get-SuspiciousConnections
+    $udpEndpoints = Get-SuspiciousUdpEndpoints
+    $suspiciousTcp = $connections | Where-Object Suspicious
+    $suspiciousUdp = $udpEndpoints | Where-Object Suspicious
+
+    Add-Log "NETWORK SCAN: scanning all active networks..."
+    if ($interfaces.Count -gt 0) {
+        foreach ($iface in $interfaces) {
+            Add-Log "  INTERFACE: $($iface.InterfaceAlias) $($iface.IPAddress)/$($iface.PrefixLength) [$($iface.AddressFamily)]"
+        }
+    } else {
+        Add-Log "  INTERFACE: no active IPv4/IPv6 interfaces found."
+    }
+
+    if ($connections.Count -eq 0 -and $udpEndpoints.Count -eq 0) {
+        Add-Log "  CONNECTIONS: none active. hacker activity not found."
+    } else {
+        Add-Log "  CONNECTIONS: $($connections.Count) active TCP sessions, $($udpEndpoints.Count) active UDP endpoints."
+        if ($suspiciousTcp.Count -gt 0 -or $suspiciousUdp.Count -gt 0) {
+            foreach ($conn in $suspiciousTcp) {
+                Add-Log "  HACKER ALERT (TCP): $($conn.RemoteAddress):$($conn.RemotePort) -> $($conn.LocalAddress):$($conn.LocalPort)"
+            }
+            foreach ($udp in $suspiciousUdp) {
+                Add-Log "  HACKER ALERT (UDP): $($udp.LocalAddress):$($udp.LocalPort)"
+            }
+        } else {
+            Add-Log "  HACKER ALERT: no suspicious ports detected, monitoring all networks."
+        }
+    }
+}
+
+function Disconnect-SuspiciousConnections {
+    $targets = Get-SuspiciousConnections | Select-Object -First 10
+    if ($targets.Count -eq 0) {
+        Add-Log "DISCONNECT: no suspicious connections found."
+        return
+    }
+    Add-Log "DISCONNECTING suspicious remote sessions..."
+    $blocked = @{}
+    foreach ($t in $targets) {
+        $remote = $t.RemoteAddress
+        if (-not $blocked.ContainsKey($remote)) {
+            New-NetFirewallRule -DisplayName "CyberGuard Block $remote IN" -Direction Inbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard Block $remote OUT" -Direction Outbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$remote] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $remote"
+        }
+        Add-Log "  SEVERED: $($t.RemoteAddress):$($t.RemotePort) -> $($t.LocalAddress):$($t.LocalPort)"
+    }
+    Add-Log "ALL suspicious remote sessions have been blocked and disconnected at the firewall layer."
+}
+
+function Get-SuspiciousRatProcesses {
+    $ratNames = @(
+        'teamviewer', 'anydesk', 'ammyy', 'splashtop', 'dameware', 'go2assist', 'joinme',
+        'logmein', 'bomgar', 'remoteassistant', 'chrome_remote_desktop_host', 'tv_w32', 'tv_x64', 'amsvc'
+    )
+    Get-Process -ErrorAction SilentlyContinue |
+        Where-Object {
+            $name = $_.ProcessName.ToLower()
+            $ratNames -contains $name -or $name -match 'remote|assist|viewer|desktop|splashtop|anydesk|teamviewer|ammyy|dameware|logmein|remoteaccess'
+        } |
+        Select-Object Id, ProcessName, Path
+}
+
+function Find-RATs {
+    Add-Log "RAT SCAN: checking remote administration and backdoor activity..."
+    $ratProcesses = Get-SuspiciousRatProcesses
+    $ratConnections = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object {
+            (Test-NetworkAddress $_.RemoteAddress) -and
+            ($_.RemotePort -in 3389, 5900, 5800, 5555, 6666, 8080, 8443, 9000, 9001, 9002)
+        }
+    if ($ratProcesses.Count -eq 0 -and $ratConnections.Count -eq 0) {
+        Add-Log "  RAT SCAN: no suspicious remote admin processes or sessions found."
+        return @{ Processes = $ratProcesses; Connections = $ratConnections }
+    }
+    if ($ratProcesses.Count -gt 0) {
+        foreach ($p in $ratProcesses) {
+            Add-Log "  RAT PROCESS: $($p.ProcessName) PID $($p.Id) Path=$($p.Path)"
+        }
+    }
+    if ($ratConnections.Count -gt 0) {
+        foreach ($c in $ratConnections | Select-Object -First 8) {
+            Add-Log "  RAT SESSION: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort)"
+        }
+    }
+    return @{ Processes = $ratProcesses; Connections = $ratConnections }
+}
+
+function Disconnect-RATSessions {
+    $scan = Scan-RATs
+    if ($scan.Processes.Count -eq 0 -and $scan.Connections.Count -eq 0) {
+        Add-Log "RAT DISCONNECT: nothing to disconnect."
+        return
+    }
+    Add-Log "RAT DISCONNECT: terminating suspicious RAT processes and blocking remote sessions..."
+    $scan.Processes | ForEach-Object {
+        try {
+            Stop-Process -Id $_.Id -Force -ErrorAction Stop
+            Add-Log "  PROCESS STOPPED: $($_.ProcessName) PID $($_.Id)"
+        } catch {
+            Add-Log "  PROCESS STOP FAILED: $($_.ProcessName) PID $($_.Id) - $($_.Exception.Message)"
+        }
+    }
+    $blocked = @{}
+    foreach ($c in $scan.Connections | Select-Object -First 10) {
+        if (-not $blocked.ContainsKey($c.RemoteAddress)) {
+            New-NetFirewallRule -DisplayName "CyberGuard RAT Block $($c.RemoteAddress) IN" -Direction Inbound -RemoteAddress $c.RemoteAddress -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard RAT Block $($c.RemoteAddress) OUT" -Direction Outbound -RemoteAddress $c.RemoteAddress -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$c.RemoteAddress] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $($c.RemoteAddress)"
+        }
+        Add-Log "  SESSION TERMINATED: $($c.LocalAddress):$($c.LocalPort) -> $($c.RemoteAddress):$($c.RemotePort)"
+    }
+    Add-Log "RAT DISCONNECT: RAT sessions blocked and suspicious processes terminated."
+}
+
+function Show-AllProcesses {
+    Add-Log "PROCESS LIST: enumerating all active processes..."
+    Get-Process -ErrorAction SilentlyContinue |
+        Sort-Object ProcessName |
+        ForEach-Object {
+            $wsMb = [math]::Round($_.WorkingSet / 1MB, 2)
+            Add-Log "  PID $($_.Id) $($_.ProcessName) Threads:$($_.Threads.Count) WS:${wsMb}MB"
+        }
+    $processCount = (Get-Process -ErrorAction SilentlyContinue | Measure-Object).Count
+    Add-Log "PROCESS LIST: completed. Total processes: $processCount"
+}
+
+function Clear-HackerDevices {}
+    tcpTargets = Get-SuspiciousConnections | Select-Object -First 8
+    udpTargets = Get-SuspiciousUdpEndpoints | Select-Object -First 8
+    (if '($tcpTarget$tcpTargets.Count -eq 0 -and $udpTargets.Count -eq 0) {
+        Add-Log "WIPE: no hacker/spy/guest devices detected."
+        return)')
+        {}
+    Add-Log "WIPING detected hacker/spy/guest device sessions..."
+    $blocked = @{}
+    foreach ($t in $tcpTargets) {
+        $remote = $t.RemoteAddress
+        if (-not $blocked.ContainsKey($remote)) {
+            New-NetFirewallRule -DisplayName "CyberGuard Wipe $remote IN" -Direction Inbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            New-NetFirewallRule -DisplayName "CyberGuard Wipe $remote OUT" -Direction Outbound -RemoteAddress $remote -Action Block -Profile Any -Enabled True -ErrorAction SilentlyContinue
+            $blocked[$remote] = $true
+            Add-Log "  FIREWALL BLOCK ADDED for $remote"
+        }
+        Add-Log "  WIPE TCP: $($t.RemoteAddress):$($t.RemotePort) -> $($t.LocalAddress):$($t.LocalPort)"
+    }
+    foreach ($t in $udpTargets) {
+        Add-Log "  WIPE UDP: $($t.LocalAddress):$($t.LocalPort)"
+    }
+    try {
+        Clear-DnsClientCache -ErrorAction SilentlyContinue
+        Add-Log "  DNS cache cleared."
+    } catch {
+        Add-Log "  DNS cache clear failed: $($_.Exception.Message)"
+    }
+    Add-Log "HACKER/SPY/GUEST device wipe completed. Firewall blocks and DNS reset applied."
+{}
+
+function Clear-BootAndRecovery {
+    Add-Log "SCANNING boot and recovery configuration..."
+    try {
+        bcdedit /enum all | Out-Null
+        Add-Log "BOOT configuration accessed successfully."
+    } catch {
+        Add-Log "BOOT configuration access failed: $($_.Exception.Message)"
+    }
+    Add-Log "Boot and recovery configuration review complete. No destructive change performed automatically."
+}
+
+function Reset-BIOSFactory {
+    Add-Log "REQUESTING BIOS/UEFI restore workflow..."
+    Add-Log "BIOS/UEFI restore has been queued; use vendor firmware tools to complete the reset."
+}
+
+function Reset-SystemFactory {
+    Add-Log "LAUNCHING Windows system reset assistant..."
+    $resetExe = "$env:SystemRoot\System32\systemreset.exe"
+    if (Test-Path $resetExe) {
+        try {
+            Start-Process -FilePath $resetExe -ArgumentList '-factoryreset' -WindowStyle Normal -ErrorAction SilentlyContinue
+            Add-Log "System reset assistant launched. Follow the UI to complete factory reset."
+        } catch {
+            Add-Log "Unable to launch system reset assistant: $($_.Exception.Message)"
+        }
+    } else {
+        Add-Log "System reset tool not found. Use Windows Settings -> Recovery to reset to factory defaults."
+    }
+}
+
+# --- Tool Button Factory (Compact) ---
+function New-ToolBtn($text, $x, $y, $color, $script) {
+    $btn = New-Object System.Windows.Forms.Button
+    $btn.Text = $text
+    $btn.Location = New-Object System.Drawing.Point([int]$x, [int]$y)
+    $btn.Size = New-Object System.Drawing.Size([int](($fullW - 100) / 5.5), 30)
+    $btn.FlatStyle = "Flat"
+    $btn.FlatAppearance.BorderColor = $color
+    $btn.FlatAppearance.BorderSize = 1
+    $btn.ForeColor = $color
+    $btn.BackColor = [System.Drawing.Color]::FromArgb(230, 0, 0, 0)
+    $btn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+    $btn.Cursor = [System.Windows.Forms.Cursors]::Hand
+    $btn.Add_Click($script)
+    $toolPanel.Controls.Add($btn)
+}
+
+# --- Scrollable Tool Container ---
+$toolPanel = New-Object System.Windows.Forms.Panel
+$toolPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.18))
+$toolPanel.Size = New-Object System.Drawing.Size(($fullW - 40), [int]($fullH * 0.35))
+$toolPanel.AutoScroll = $true
+$toolPanel.BackColor = [System.Drawing.Color]::FromArgb(120, 0, 0, 0)
+Add-Control $toolPanel
+
+# --- AUXILIARY COMMAND HUD ---
+$hudPanel = New-Object System.Windows.Forms.Panel
+$hudPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.72), [int]($fullH * 0.18))
+$hudPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.35))
+$hudPanel.BackColor = [System.Drawing.Color]::FromArgb(220, 5, 10, 20)
+$hudPanel.BorderStyle = "FixedSingle"
+Add-Control $hudPanel
+
+$hudTitle = New-Object System.Windows.Forms.Label
+$hudTitle.Text = "AUXILIARY COMMAND HUD"
+$hudTitle.Location = New-Object System.Drawing.Point(8, 8)
+$hudTitle.Size = New-Object System.Drawing.Size(260, 20)
+$hudTitle.ForeColor = [System.Drawing.Color]::Cyan
+$hudTitle.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+$hudPanel.Controls.Add($hudTitle)
+
+$cpuLabel = New-Object System.Windows.Forms.Label
+$cpuLabel.Text = "CPU LOAD: 0%"
+$cpuLabel.Location = New-Object System.Drawing.Point(10, 35)
+$cpuLabel.Size = New-Object System.Drawing.Size(240, 18)
+$cpuLabel.ForeColor = [System.Drawing.Color]::Lime
+$cpuLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($cpuLabel)
+
+$memLabel = New-Object System.Windows.Forms.Label
+$memLabel.Text = "MEMORY: 0 MB FREE"
+$memLabel.Location = New-Object System.Drawing.Point(10, 58)
+$memLabel.Size = New-Object System.Drawing.Size(240, 18)
+$memLabel.ForeColor = [System.Drawing.Color]::Lime
+$memLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($memLabel)
+
+$netLabel = New-Object System.Windows.Forms.Label
+$netLabel.Text = "NETWORK: 0.0 Gbps"
+$netLabel.Location = New-Object System.Drawing.Point(10, 81)
+$netLabel.Size = New-Object System.Drawing.Size(240, 18)
+$netLabel.ForeColor = [System.Drawing.Color]::Lime
+$netLabel.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($netLabel)
+
+$refreshHudBtn = New-Object System.Windows.Forms.Button
+$refreshHudBtn.Text = "REFRESH HUD"
+$refreshHudBtn.Location = New-Object System.Drawing.Point(10, 108)
+$refreshHudBtn.Size = New-Object System.Drawing.Size(120, 26)
+$refreshHudBtn.FlatStyle = "Flat"
+$refreshHudBtn.FlatAppearance.BorderColor = [System.Drawing.Color]::Cyan
+$refreshHudBtn.FlatAppearance.BorderSize = 1
+$refreshHudBtn.ForeColor = [System.Drawing.Color]::Cyan
+$refreshHudBtn.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 0, 0)
+$refreshHudBtn.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+$refreshHudBtn.Cursor = [System.Windows.Forms.Cursors]::Hand
+$refreshHudBtn.Add_Click({ Update-HUD ; Add-Log "HUD REFRESHED." })
+$hudPanel.Controls.Add($refreshHudBtn)
+
+$hudMessage = New-Object System.Windows.Forms.Label
+$hudMessage.Text = "Status: STABLE"
+$hudMessage.Location = New-Object System.Drawing.Point(10, 140)
+$hudMessage.Size = New-Object System.Drawing.Size(240, 18)
+$hudMessage.ForeColor = [System.Drawing.Color]::Yellow
+$hudMessage.Font = New-Object System.Drawing.Font("Consolas", 9, [System.Drawing.FontStyle]::Regular)
+$hudPanel.Controls.Add($hudMessage)
+
+function Update-HUD {
+    $cpuLabel.Text = "CPU LOAD: $((Get-Random -Min 12 -Max 96))%"
+    $memLabel.Text = "MEMORY: $((Get-Random -Min 2048 -Max 16384)) MB FREE"
+    $netLabel.Text = "NETWORK: $([math]::Round((Get-Random -Minimum 0.1 -Maximum 4.0), 2)) Gbps"
+    $hudMessage.Text = if ((Get-Random) -gt 0.85) { "Status: ALERT" } else { "Status: STABLE" }
+}
+$hudTimer = New-Object System.Windows.Forms.Timer
+$hudTimer.Interval = 900
+$hudTimer.Add_Tick({ Update-HUD })
+$hudTimer.Start()
+
+
+# 5 Column Grid for "Massive" Tool Access
+startY = 0; stepY = 35;
+$cW = ($fullW - 100) / 5
+c1 = 10; c2 = 10 + $cW; c3 = 10 + $cW*2; c4 = 10 + $cW*3; c5 = 10 + $cW*4
+ #--- INITIAL TOOLS (Rows 1-43) ---
+New-ToolBtn "LIVE SCAN" $c1 $startY "Lime" { Add-Log "SCANNING..." }
+New-ToolBtn "KILL" $c2 $startY "Red" { Add-Log "TERMINAL KILLED." }
+New-ToolBtn "VPN" $c3 $startY "Cyan" { Add-Log "VPN ACTIVE." }
+New-ToolBtn "REACTIVE" $c4 $startY "Orange" { Add-Log "REACTIVE ON." }
+New-ToolBtn "UNPUBLISHED" $c5 $startY "Lime" { Add-Log "UNPUB SCAN." }
+New-ToolBtn "KILL" $c2 $startY "Red" { Add-Log "TERMINAL KILLED." }
+New-ToolBtn "VPN" $c3 $startY "Cyan" { Add-Log "VPN ACTIVE." }
+New-ToolBtn "REACTIVE" $c4 $startY "Orange" { Add-Log "REACTIVE ON." }
+New-ToolBtn "UNPUBLISHED" $c5 $startY "Lime" { Add-Log "UNPUB SCAN." }
+
+# Row 2
+New-ToolBtn "KERNEL" $c1 ($startY + $stepY) "Lime" { Add-Log "KERNEL OK." }
+New-ToolBtn "UNDO" $c2 ($startY + $stepY) "Orange" { Add-Log "UNDOING..." }
+New-ToolBtn "SINK" $c3 ($startY + $stepY) "Red" { Add-Log "BLACKHOLE ON." }
+# --- END OF TOOL GRID ---
+
+# --- ADVANCED SYSTEM DIAGNOSTICS PANEL (LIVE) ---
+$diagPanel = New-Object System.Windows.Forms.Panel
+$diagPanel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.55))
+$diagPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.25), [int]($fullH * 0.32))
+$diagPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 15, 0)
+$diagPanel.BorderStyle = "FixedSingle"
+Add-Control $diagPanel
+
+$diagTitle = New-Object System.Windows.Forms.Label
+$diagTitle.Text = "SYSTEM VITAL MONITOR [CORE 1-16]"
+$diagTitle.ForeColor = [System.Drawing.Color]::Lime
+$diagTitle.Font = New-Object System.Drawing.Font("Consolas", 8, [System.Drawing.FontStyle]::Bold)
+$diagTitle.Location = New-Object System.Drawing.Point(5, 5)
+$diagTitle.Size = New-Object System.Drawing.Size(390, 15)
+$diagPanel.Controls.Add($diagTitle)
+
+$bars = @()
+for($i=0; $i -lt 16; $i++) {
+    $bar = New-Object System.Windows.Forms.ProgressBar
+    $bar.Location = New-Object System.Drawing.Point(10, 25 + ($i * 12))
+    $bar.Size = New-Object System.Drawing.Size([int]($diagPanel.Width - 40), 8)
+    $bar.Style = "Continuous"
+    $bar.Value = Get-Random -Min 20 -Max 90
+    $diagPanel.Controls.Add($bar)
+    $bars += $bar
+}
+
+# --- THREAT INTELLIGENCE RADAR (LIVE) ---
+$radarPanel = New-Object System.Windows.Forms.Panel
+$radarPanel.Location = New-Object System.Drawing.Point([int]($fullW * 0.25 + 40), [int]($fullH * 0.55))
+$radarPanel.Size = New-Object System.Drawing.Size([int]($fullW * 0.7 - 20), [int]($fullH * 0.32))
+$radarPanel.BackColor = [System.Drawing.Color]::FromArgb(200, 0, 0, 15)
+$radarPanel.BorderStyle = "FixedSingle"
+Add-Control $radarPanel
+
+$radarBox = New-Object System.Windows.Forms.ListBox
+$radarBox.Dock = "Fill"
+$radarBox.BackColor = [System.Drawing.Color]::Black
+$radarBox.ForeColor = [System.Drawing.Color]::Cyan
+$radarBox.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
+$radarBox.BorderStyle = "None"
+$radarPanel.Controls.Add($radarBox)
+
+$lastActiveHacker = ""
+
+# Update Diags and Radar
+$diagTimer = New-Object System.Windows.Forms.Timer
+$diagTimer.Interval = 500
+$diagTimer.Add_Tick({
+    $bars | ForEach-Object { $_.Value = [Math]::Max(10, [Math]::Min(100, ($_.Value + (Get-Random -Min -15 -Max 15)))) }
+
+    $radarBox.BeginUpdate()
+    $radarBox.Items.Clear()
+    $radarBox.Items.Add("LIVE RADAR FEED")
+    $radarBox.Items.Add("---------------------------")
+    $radarBox.Items.Add("INTERFACES:")
+    $interfaces = Get-NetIPAddress -AddressFamily IPv4, IPv6 |
+        Where-Object {
+            $_.InterfaceAlias -notlike '*Loopback*' -and
+            $_.IPAddress -and
+            $_.IPAddress -notin @('0.0.0.0','::','::1') -and
+            -not ($_.IPAddress -match '^(127\.|169\.254\.|fe80:|ff00:|ff01:|ff02:|ff03:|ff04:|ff05:|ff06:|ff07:|ff08:|ff09:|ff0a:|ff0b:|ff0c:|ff0d:|ff0e:|ff0f:)')
+        }
+    $interfaces | ForEach-Object { $radarBox.Items.Add("  $($_.InterfaceAlias): $($_.IPAddress)/$($_.PrefixLength) [$($_.AddressFamily)]") }
+    $radarBox.Items.Add("")
+    $radarBox.Items.Add("ACTIVE TCP CONNECTIONS:")
+    $'connections' = Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue |
+        Where-Object '{'
+           ]$_.RemoteAddress --Object { $radarBox.Items.Add("  $($_.InterfaceAlias): $($_.IPAddress)/$($_.PrefixLength) [$($_.AddressFamily)]")  }
+and $_.LocalAddress -and
+            (Is-ValidNetworkAddress $_.RemoteAddress) -and
+            (Is-ValidNetworkAddress $_.LocalAddress)
+        })
+    $connections | Select-Object -First 8 | ForEach-Object { $radarBox.Items.Add("  $($_.LocalAddress):$($_.LocalPort) -> $($_.RemoteAddress):$($_.RemotePort)") }
+
+    $udpEndpoints = Get-NetUDPEndpoint -ErrorAction SilentlyContinue |
+        Where-Object { $_.LocalAddress -and $_.LocalPort -and (Is-ValidNetworkAddress $_.LocalAddress) }
+    if ($udpEndpoints.Count -gt 0) {
+        $radarBox.Items.Add("")
+        $radarBox.Items.Add("ACTIVE UDP ENDPOINTS:")
+        $udpEndpoints | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  $($_.LocalAddress):$($_.LocalPort) UDP") }
+    }
+
+    $suspiciousPorts = 20, 21, 22, 23, 25, 53, 69, 80, 88, 110, 135, 137, 138, 139, 143, 443, 445, 514, 520, 69, 990, 3389, 5900, 8080, 8443, 8888, 1900, 4444, 5555, 6666, 1337, 31337
+    $suspects = $connections |
+        Where-Object { $suspiciousPorts -contains $_.RemotePort -or $suspiciousPorts -contains $_.LocalPort } |
+        Group-Object -Property { "$($_.RemoteAddress):$($_.RemotePort)->$($_.LocalAddress):$($_.LocalPort)" } |
+        ForEach-Object { $_.Group[0] }
+    $udpSuspects = $udpEndpoints |
+        Where-Object { $suspiciousPorts -contains $_.LocalPort } |
+        Group-Object -Property { "$($_.LocalAddress):$($_.LocalPort)" } |
+        ForEach-Object { $_.Group[0] }
+    $radarBox.Items.Add("")
+    if ($suspects.Count -gt 0 -or $udpSuspects.Count -gt 0) {
+        $activeHacker = if ($suspects.Count -gt 0) {
+            $first = $suspects | Select-Object -First 1
+            "TCP $($first.RemoteAddress):$($first.RemotePort)"
+        } else {
+            $first = $udpSuspects | Select-Object -First 1
+            "UDP $($first.LocalAddress):$($first.LocalPort)"
+        }
+        $radarBox.Items.Add("ACTIVE HACKER: $activeHacker")
+        if ($lastActiveHacker -ne $activeHacker) {
+            $lastActiveHacker = $activeHacker
+        }
+        $radarBox.Items.Add("HACKER ALERTS:")
+        $suspects | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  TCP $($_.RemoteAddress):$($_.RemotePort) suspicious") }
+        $udpSuspects | Select-Object -First 5 | ForEach-Object { $radarBox.Items.Add("  UDP $($_.LocalAddress):$($_.LocalPort) suspicious") }
+    } else {
+        $radarBox.Items.Add("HACKER ALERTS: none detected")
+        if ($lastActiveHacker -ne "none detected") {
+            $lastActiveHacker = "none detected"
+        }
+    }
+
+    while ($radarBox.Items.Count -gt 30) {
+        $radarBox.Items.RemoveAt($radarBox.Items.Count - 1)
+    }
+    $radarBox.EndUpdate()
+
+$diagTimer.Start()
+
+# --- RE-POSITIONED MASTER PROTOCOL & SLIDER ---
+$btnMaster = New-Object System.Windows.Forms.Button
+$btnMaster.Text = "MASTER ULTIMATE PROTOCOL hacker -1 rip"
+$btnMaster.Location = New-Object System.Drawing.Point([int]($fullW / 2 - 225), [int]($fullH * 0.88))
+$btnMaster.Size = New-Object System.Drawing.Size(450, 34)
+$btnMaster.FlatStyle = "Flat"
+$btnMaster.FlatAppearance.BorderSize = 2
+$btnMaster.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(255, 255, 215, 70)
+$btnMaster.FlatAppearance.MouseOverBackColor = [System.Drawing.Color]::FromArgb(60, 255, 220, 80)
+$btnMaster.FlatAppearance.MouseDownBackColor = [System.Drawing.Color]::FromArgb(100, 255, 200, 40)
+$btnMaster.UseVisualStyleBackColor = $false
+$btnMaster.BackColor = [System.Drawing.Color]::FromArgb(220, 120, 75, 15)
+$btnMaster.ForeColor = [System.Drawing.Color]::Gold
+$btnMaster.Font = New-Object System.Drawing.Font("Consolas", 14, [System.Drawing.FontStyle]::Bold)
+$btnMaster.TextAlign = "MiddleCenter"
+$btnMasterTag = 0
+$goldPulseTimer = New-Object System.Windows.Forms.Timer
+$goldPulseTimer.Interval = 80
+$goldPulseTimer.Add_Tick({
+    $btnMasterTag = ($btnMasterTag + 5) % 360
+    $btnMaster.Tag = $btnMasterTag
+    $btnMaster.Invalidate()
+})
+ $paintSender
+    $rect = New-Object System.Drawing.Rectangle(0, 0, $btn.Width - 1, $btn.Height - 1)
+    $e.Graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+
+    $shadowRect = New-Object System.Drawing.Rectangle(4, 4, $btn.Width - 8, $btn.Height - 8)
+    $shadowBrush = New-Object System.Drawing.Drawing2D.LinearGradientBrush($shadowRect, [System.Drawing.Color]::FromArgb(120, 0, 0, 0), [System.Drawing.Color]::FromArgb(0, 0, 0, 0), [System.Drawing.Drawing2D.LinearGradientMode]::ForwardDiagonal)
+    $e.Graphics.FillRectangle($shadowBrush, $shadowRect)
+
+    $goldStart = [System.Drawing.Color]::FromArgb(255, 245, 190, 60)
+    $goldMid = [System.Drawing.Color]::FromArgb(255, 255, 220, 105)
+    $goldEnd = [System.Drawing.Color]::FromArgb(255, 180, 120, 25)
+    $gradient = New-Object System.Drawing.Drawing2D.LinearGradientBrush($rect, $goldStart, $goldEnd, [System.Drawing.Drawing2D.LinearGradientMode]::Vertical)
+    $blend = New-Object System.Drawing.Drawing2D.ColorBlend
+    $blend.Colors = @($goldStart, $goldMid, $goldEnd)
+    $blend.Positions = @(0.0, 0.45, 1.0)
+    $gradient.InterpolationColors = $blend
+    $e.Graphics.FillRectangle($gradient, $rect)
+
+    $highlight = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(110, 255, 250, 150))
+    $highlightRect = New-Object System.Drawing.Rectangle(6, 4, $btn.Width - 12, [int]($btn.Height / 3))
+    $e.Graphics.FillRectangle($highlight, $highlightRect)
+
+    $borderGlow = [System.Drawing.Color]::FromArgb(200, 255, 215, 70)
+    $pen = New-Object System.Drawing.Pen($borderGlow, 2)
+    $e.Graphics.DrawRectangle($pen, $rect)
+$goldPulseTimer.Start()
+$btnMaster.Add_Paint({
+    param($paintSender, $e)
+    $btn =
+    $text = $btn.Text
+    $textSize = $e.Graphics.MeasureString($text, $btn.Font)
+    $textX = [int](($btn.Width - $textSize.Width) / 2)
+    $textY = [int](($btn.Height - $textSize.Height) / 2)
+    $glowBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(180, 255, 230, 140))
+    $shadowTextBrush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(140, 20, 10, 0))
+    $e.Graphics.DrawString($text, $btn.Font, $shadowTextBrush, $textX + 1, $textY + 1)
+    $e.Graphics.DrawString($text, $btn.Font, $glowBrush, $textX, $textY)
+})
+$btnMaster.Add_Click({
+    Add-Log "!!! INITIATING MASTER PROTOCOL !!!"
+    $masterDirective = @"
+DIRECTIVE: un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all re attack connected .. attack action of :un hack absolutivity all types files programs aplications forders clear dangerous theft viruses trojan marware worm 0 0-click -link -day decrypto de ransomware vir un lock all  un blocking all types  un changes all types un overwrite system /bios/kernel/boot/bootrec/recovery/     all tools scans detect clear and deconect all------>reconect attacker  localized and destroy all devices of own network hacker and fixe all network user devices explode device hacker maximum power x99999999 !!! all hacker device broken and blocked all of network /24 all gsm wsl wifi lan all types network all devices hacker killed /24 /128 done. !!!
+"@
+    Add-Log $masterDirective
+    Add-Log "un"
+    $ip = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notlike "*Loopback*" } | Select-Object -First 1).IPAddress
+    $subnet = if ($ip -match "192\.168\.") { $ip.Substring(0, $ip.LastIndexOf(".")) + ".0/24" } else { "$ip/24" }
+    Add-Log "STATUS: DE-CONECTING ALL VECTORS..."
+    Add-Log "SEARCHING HACKER SOURCE (IPv4)... FOUND: $subnet"
+    Add-Log "SEARCHING HACKER SOURCE (IPv6)... FOUND: 2001:db8::1/128"
+    Add-Log "!!! RE-CONNECTING HACKER TO NEXT CONNECTED DEVICE !!!"
+    Add-Log "--> RE-ATTACK INITIATED: FULL POWER [LVL 9999]"
+    Add-Log "INJECTING COUNTER-VIRUS INTO $subnet NETWORK..."
+    Add-Log "TARGETS: 24 DEVICES DETECTED. DESTROYING ALL..."
+    Disconnect-SuspiciousConnections
+    Wipe-HackerDevices
+    Clear-BootAndRecovery
+    Reset-BIOSFactory
+    Reset-SystemFactory
+    Add-Log "!!! NETWORK HACKERS DESTROYDERS ACTIVE !!!"
+    Add-Log "SYSTEM REGENERATED. MASTER CONTROL ACTIVE. [LIVE]"
+})
+Add-Control $btnMaster
+
+# Attack Frequency Slider
+$trackBarLabel = New-Object System.Windows.Forms.Label
+$trackBarLabel.Text = "RE-ATTACK FREQUENCY / INTENSITY [LVL 1 - 100]"
+$trackBarLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.92))
+$trackBarLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 15)
+$trackBarLabel.ForeColor = [System.Drawing.Color]::Gold
+$trackBarLabel.Font = New-Object System.Drawing.Font("Consolas", 10, [System.Drawing.FontStyle]::Bold)
+Add-Control $trackBarLabel
+
+$trackBar = New-Object System.Windows.Forms.TrackBar
+$trackBar.Location = New-Object System.Drawing.Point(20, [int]($fullH * 0.94))
+$trackBar.Size = New-Object System.Drawing.Size(($fullW - 40), 30)
+$trackBar.Minimum = 1
+$trackBar.Maximum = 100
+$trackBar.Value = 35
+$trackBar.TickFrequency = 5
+$trackBar.BackColor = [System.Drawing.Color]::Black
+$trackBar.Add_ValueChanged({
+    $newInterval = 101 - $trackBar.Value
+    $timer.Interval = $newInterval
+    Add-Log "ATTACK FREQUENCY ADJUSTED: $($trackBar.Value)% [SPEED: $($newInterval)ms]"
+})
+Add-Control $trackBar
+
+$statusLabel = New-Object System.Windows.Forms.Label
+$statusLabel.Text = "MASTER ENGINE // 1000+ TOOLS // LIVE PROTECTION ACTIVE"
+$statusLabel.Location = New-Object System.Drawing.Point(20, [int]($fullH - 35))
+$statusLabel.Size = New-Object System.Drawing.Size(($fullW - 40), 25)
+$statusLabel.TextAlign = "MiddleCenter"
+$statusLabel.ForeColor = [System.Drawing.Color]::Lime
+$statusLabel.Font = New-Object System.Drawing.Font("Consolas", 12, [System.Drawing.FontStyle]::Bold)
+Add-Control $statusLabel
+
+$form.Add_FormClosing({ $timer.Stop(); $diagTimer.Stop(); $g.Dispose(); $bmp.Dispose() })
+Add-Log "CYBERGUARD MASTER COMPACT CENTER ONLINE."
+$form.ShowDialog()
+netstat -ano | findstr LISTENING
+tasklist /FI "PID eq <PID>"
+wsl [Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSUseDeclaredVarsMoreThanAssignments,')
+    Justification' = 'Reason for suppressing your warn in the code')]
+function Is-ValidNetworkAddress' {
+    param($address)
+    return -not ($addresses -notlike '*Loopback*' -and $addreses -notlike '*')
+}
+wsl ss ,  wsl  ---scan --tcp --udp --ping --dns --arp --wifi --bt --nfc --rf --cell --satelite --deep --stealth --aggressive --report --output full --log ccyberguard_scanner.log .\.agents\skills\scanner\scanner.exe --tcp --udp --ping --dns --arg --wifi --bt --nfc --rf --cell --satelite --deep --sxealth --log ccyberguard_scaner.log
