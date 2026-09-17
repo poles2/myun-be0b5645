@@ -214,10 +214,47 @@ auto_defend() {
   block_rejected_ips
 }
 
+is_android_without_root() {
+  [[ -n "${ANDROID_ROOT:-}" || -n "${TERMUX_VERSION:-}" || -f /system/bin/app_process ]] && [[ $EUID -ne 0 ]]
+}
+
+detect_device_type() {
+  local kernel_info
+  kernel_info="$(uname -a 2>/dev/null || true)"
+
+  if [[ -n "${TERMUX_VERSION:-}" || -n "${ANDROID_ROOT:-}" || -f /system/bin/app_process ]]; then
+    printf 'PHONE (Android/Termux)\n'
+  elif [[ -n "${WSL_DISTRO_NAME:-}" || "$kernel_info" == *Microsoft* || "$kernel_info" == *microsoft* ]]; then
+    printf 'PC (WSL)\n'
+  elif [[ "${OS:-}" == 'Windows_NT' ]]; then
+    printf 'PC (Windows)\n'
+  elif [[ "$(uname -s 2>/dev/null || true)" == 'Darwin' ]]; then
+    printf 'PC (macOS)\n'
+  else
+    printf 'PC (Linux)\n'
+  fi
+}
+
 ip_scan() {
   local endpoint ip scanned_count=0 safe_count=0 rejected_count=0 unclassified_count=0
   local -a scanned_ips=()
   declare -A seen=()
+
+  if is_android_without_root; then
+    printf '[NETWORK SCAN UNAVAILABLE]\n'
+    printf 'Android without root blocks ARP/neighbour-table access and active network discovery.\n'
+    printf 'No network probes or firewall changes were attempted.\n'
+    log_scan 'ip_scan unavailable=android_without_root reason=arp_and_active_discovery_restricted'
+    return 0
+  fi
+
+  command -v ss >/dev/null 2>&1 || {
+    printf '[NETWORK SCAN UNAVAILABLE]\n'
+    printf 'The ss command is unavailable; no network discovery was attempted.\n'
+    log_scan 'ip_scan unavailable=ss_missing'
+    return 0
+  }
+
   while IFS= read -r endpoint; do
     ip="$(printf '%s\n' "$endpoint" | sed -E 's/^\[([^]]+)\]:[0-9]+$/\1/; s/:([0-9]+)$//')"
     [[ -z "$ip" || "$ip" == '*' || "$ip" == '0.0.0.0' || "$ip" == '::' ]] && continue
@@ -283,12 +320,13 @@ show_header() {
 }
 
 scan_once() {
-  local now user host distro mem_total mem_available mem_used disk ip kernel uptime proc_count
+  local now user host distro device_type mem_total mem_available mem_used disk ip kernel uptime proc_count
 
   now="$(date '+%Y-%m-%d %H:%M:%S')"
   user="$(whoami 2>/dev/null || echo unknown)"
   host="$(hostname 2>/dev/null || echo unknown)"
   distro="${WSL_DISTRO_NAME:-$(uname -r 2>/dev/null || echo unknown)}"
+  device_type="$(detect_device_type)"
   mem_total="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_available="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_used=$(( mem_total - mem_available ))
@@ -301,6 +339,7 @@ scan_once() {
   printf 'Time: %s\n' "$now"
   printf 'User: %s\n' "$user"
   printf 'Host: %s\n' "$host"
+  printf 'Device: %s\n' "$device_type"
   printf 'WSL/Distro: %s\n' "$distro"
   printf 'Kernel: %s\n' "$kernel"
   printf 'Memory used: %s kB / %s kB\n' "$mem_used" "$mem_total"
@@ -310,7 +349,7 @@ scan_once() {
   printf 'Processes: %s\n' "$proc_count"
   printf '\n'
 
-  log_scan "scan user=$user host=$host ip=$ip procs=$proc_count"
+  log_scan "scan device=$device_type user=$user host=$host ip=$ip procs=$proc_count"
 }
 
 show_live_dashboard() {
@@ -333,9 +372,10 @@ show_logs() {
 }
 
 usage() {
-  printf 'Usage: %s [--scan | --scan-once | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--scan | --scan-once | --device | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
+  printf '  --device       detect phone/Android or PC platform\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --ip-scan      list scanned, safe, rejected and unclassified IPs\n'
   printf '  --status        show the latest scan state and counters\n'
@@ -363,6 +403,9 @@ case "${1:---scan}" in
     ;;
   --scan-once)
     show_live_dashboard
+    ;;
+  --device)
+    detect_device_type
     ;;
   --vuln-scan)
     vulnerability_scan "${2:-/}"
