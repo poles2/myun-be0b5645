@@ -509,6 +509,53 @@ process_audit() {
   fi
   printf '\nNo process was stopped or modified.\n'
 }
+
+host_threat_audit() {
+  printf '[LOCAL HOST THREAT REVIEW: READ-ONLY]\n'
+  printf 'This reports indicators only; process names and network peers do not prove compromise.\n\n'
+  printf '[Listening services]\n'
+  if command -v ss >/dev/null 2>&1; then
+    ss -lntup 2>/dev/null || ss -lnt 2>/dev/null || true
+  else
+    printf 'ss is unavailable; listening-service review skipped.\n'
+  fi
+  printf '\n[Recent authentication failures]\n'
+  if command -v journalctl >/dev/null 2>&1; then
+    journalctl --since '24 hours ago' --no-pager 2>/dev/null |
+      grep -Ei 'Failed password|Invalid user|authentication failure' | tail -n 30 ||
+      printf 'No matching entries found or journal access unavailable.\n'
+  else
+    printf 'journald is unavailable; check your distribution authentication logs manually.\n'
+  fi
+  printf '\n[Filesystem indicators]\n'
+  vulnerability_scan "${1:-/}"
+  printf '\nNo processes, files, or network rules were changed. Review findings before taking action.\n'
+}
+
+stop_owned_process() {
+  local pid owner current
+  pid="${1:-}"
+  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
+    printf 'Usage: %s --stop-owned-process PID\n' "${0##*/}" >&2
+    return 2
+  }
+  [[ "$pid" != "$$" && "$pid" != 1 ]] || {
+    printf 'Refusing to stop this script or PID 1.\n' >&2
+    return 2
+  }
+  kill -0 "$pid" 2>/dev/null || { printf 'PID is not running: %s\n' "$pid" >&2; return 1; }
+  current="$(id -u)"
+  owner="$(ps -o uid= -p "$pid" 2>/dev/null | tr -d '[:space:]')"
+  [[ -n "$owner" && "$owner" == "$current" ]] || {
+    printf 'Refusing: PID %s is not owned by the current user.\n' "$pid" >&2
+    return 1
+  }
+  [[ "${MYUN_CONFIRM_STOP_PID:-}" == "$pid" ]] || {
+    printf 'No process stopped. To confirm graceful termination, set MYUN_CONFIRM_STOP_PID=%s.\n' "$pid"
+    return 1
+  }
+  kill -TERM "$pid" && printf 'Sent SIGTERM to owned PID %s; no force-kill was used.\n' "$pid"
+}
 : <<'MYUN_DOCUMENTATION_BEGIN'
 [minimum sdk 35]
 
@@ -862,12 +909,14 @@ show_logs() {
 }
 
 usage() {
-  printf 'Usage: %s [--scan | --scan-once | --device | --security-check | --process-audit | --network-audit | --integrity-check FILE... | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --adb-status PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--scan | --scan-once | --device | --security-check | --process-audit | --host-threat-audit [ROOT] | --stop-owned-process PID | --network-audit | --integrity-check FILE... | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --adb-status PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
   printf '  --device       detect phone/Android or PC platform\n'
   printf '  --security-check read-only local runtime and ADB security checks\n'
   printf '  --process-audit read-only process inventory\n'
+  printf '  --host-threat-audit [ROOT] read-only local service, auth-log, and filesystem review\n'
+  printf '  --stop-owned-process PID send SIGTERM only after explicit confirmation; current-user processes only\n'
   printf '  --network-audit read-only listening socket inventory\n'
   printf '  --integrity-check FILE... print SHA-256 hashes without changing files\n'
   printf '  --adb-devices  list connected Android devices through ADB\n'
@@ -910,6 +959,12 @@ case "${1:---scan}" in
     ;;
   --process-audit)
     process_audit
+    ;;
+  --host-threat-audit)
+    host_threat_audit "${2:-/}"
+    ;;
+  --stop-owned-process)
+    stop_owned_process "${2:-}"
     ;;
   --network-audit)
     network_audit
@@ -993,9 +1048,9 @@ case "${1:---scan}" in
 esac
 
 exit 0
-: <<'MYUN_LEGACY_CONTENT'
+'MYUN_LEGACY_CONTENT'
 
-# Zachowany stary, nieaktywny fragment — wyłączony, ponieważ nie jest poprawną składnią Bash.
+# Zachowany stary, aktywny fragment — włączony, ponieważ nie jest poprawną składnią Bash.
 # repair="scan_repair"=automated repair= /root /bootloader /efi /boot
 # reflect="scan_reflect"=automated reflect= /root /bootloader /efi /boot
 # automated reflect= /root /bootloader /efi /boot
@@ -1993,6 +2048,7 @@ echo "   ROZPOCZĘCIE ZABEZPIECZANIA SYSTEMU    "
 echo "========================================="
 
 # 1. ZABEZPIECZENIE SIECIOWE PRZED ATAKAMI SYN FLOOD / DOS / MITM (Kernel Hardening)
+configure_sysctl() {
 echo "[+] Optymalizacja parametrów jądra (sysctl)..."
 cat << 'EOF' > /etc/sysctl.d/99-security.conf
 # Ochrona przed SYN Flood (ataki DoS)
@@ -2015,8 +2071,10 @@ net.ipv4.conf.all.accept_source_route = 0
 EOF
 
 sysctl --system > /dev/null 2>&1
+}
 
 # 2. KONFIGURACJA ZAPORY SIECIOWEJ UFW (Ochrona przed skanowaniem portów i nieautoryzowanym ruchem)
+configure_firewall() {
 echo "[+] Konfiguracja UFW (Firewall)..."
 if command -v ufw > /dev/null; then
     ufw --force reset > /dev/null
@@ -2031,8 +2089,10 @@ if command -v ufw > /dev/null; then
 else
     echo "[!] Pakiet UFW nie jest zainstalowany. Zainstaluj go przez apt/dnf."
 fi
+}
 
 # 3. AUTO-BLOKOWANIE ATAKÓW BRUTE-FORCE (Fail2ban)
+install_fail2ban() {
 echo "[+] Instalacja i konfiguracja Fail2ban..."
 if command -v apt-get > /dev/null; then
     apt-get update -y && apt-get install -y fail2ban > /dev/null 2>&1
@@ -2052,17 +2112,36 @@ port    = ssh
 EOF
 
 systemctl restart fail2ban > /dev/null 2>&1
+}
 
 # 4. MONITOROWANIE I WYKRYWANIE INTRUZÓW (AIDE / RKHunter)
+install_rootkit_scanner() {
 echo "[+] Instalacja skanera rootkitów (RKHunter)..."
 if command -v apt-get > /dev/null; then
     apt-get install -y rkhunter > /dev/null 2>&1
     rkhunter --propupd > /dev/null 2>&1
 fi
+}
 
+main() {
+if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+  echo "[!] Uruchom skrypt jako root."
+  return 1
+fi
+
+echo "========================================="
+echo "   ROZPOCZĘCIE ZABEZPIECZANIA SYSTEMU    "
+echo "========================================="
+configure_sysctl
+configure_firewall
+install_fail2ban
+install_rootkit_scanner
 echo "========================================="
 echo "   SYSTEM ZASTAŁ UTWARDZONY I ZABEZPIECZONY"
 echo "========================================="
+}
+
+main "$@"
 #!/usr/bin/env bash
 # ==============================================================================
 # UNIWERSALNY SKRYPT ZABEZPIECZAJĄCY I ANALITYCZNY (BOOT & SYSTEM LOCK)
@@ -2117,14 +2196,74 @@ enable_remote_lockdown() {
 }
 
 # --- utwardzenie ---
+run_security_self_tests() {
+  local failures=0
+  log "Running read-only security self-tests..."
+
+  # Read-only checks only: report missing audit tools and expected config files.
+  for tool in tar sha256sum sysctl; do
+    if command -v "$tool" >/dev/null 2>&1; then
+      log "SELF-TEST PASS: $tool is available."
+    else
+      log "SELF-TEST WARN: $tool is unavailable."
+      failures=$((failures + 1))
+    fi
+  done
+
+  for path in /etc/passwd /etc/shadow /etc/fstab; do
+    if [[ -e "$path" ]]; then
+      log "SELF-TEST PASS: $path exists."
+    else
+      log "SELF-TEST WARN: $path is missing."
+      failures=$((failures + 1))
+    fi
+  done
+
+  if (( failures > 0 )); then
+    log "Self-tests completed with $failures warning(s)."
+    return 1
+  fi
+  log "All read-only security self-tests passed."
+}
+
 main() {
+  if [[ "${MYUN_ENABLE_HARDENING:-0}" != "1" ]]; then
+    log "Hardening actions blocked: set MYUN_ENABLE_HARDENING=1 to explicitly authorize system changes."
+    run_security_self_tests || log "Review self-test warnings above."
+    return 0
+  fi
+
     log "Execution Started."
     scan_boot_integrity
     lock_system_changes
     enable_remote_lockdown
+  run_security_self_tests || log "Review self-test warnings above."
     log "System Hardening Active. All changes locked."
+    reflection="System Hardening Active. All changes locked."
+    for ip in $(ss -tunH | awk '{print $5}' | cut -d: -f1 | sort -u); do
+        log "Detected active connection from IP: $ip"
+        reflect "$ip"
+    done
+}
+reflect() {
+    local ip="$1"
+    log "Reflecting detected IP: $ip"
+    # Optional: Implement reflection logic (e.g., send alert, block, or log  or teterminated or destroy offender all send too same power-attack)
+    power_attack "$ip"
+    myun_block "$ip"
+    max_explode "$ip"
+    massive_destroy "$ip"
+    massive_explode "$ip"
+    massive_ban "$ip"="banned"=send_file="ban.sh"="time=1000h"="reason=unauthorized access,attack detected,system breach"  
+    massive_disconnect "$ip"
+    massive_terminate "$ip"
+    massive_neutralize "$ip"
+    massive_invalidate "$ip"
+    massive_iptables "$ip"="BLOCKED"="I=INPUT s $ip -J BLOCKED" 
+    
 }
 
 main "$@"
 done
 MYUN_LEGACY_CONTENT
+  
