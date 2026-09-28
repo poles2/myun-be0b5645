@@ -1,23 +1,11 @@
 #!/usr/bin/env bash
 set -uo pipefail
-umask 077
 
 MYUN_REFRESH_SECONDS="${MYUN_REFRESH_SECONDS:-5}"
 MYUN_LOG="${MYUN_LOG:-${HOME:-/tmp}/.myun-wsl-scan.log}"
 MYUN_STATUS_FILE="${MYUN_STATUS_FILE:-${HOME:-/tmp}/.myun-scan-status}"
 MYUN_EXCLUSIONS_FILE="${MYUN_EXCLUSIONS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/exclusions.txt}"
 MYUN_REJECTED_IPS_FILE="${MYUN_REJECTED_IPS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/rejected-ips.txt}"
-
-safe_output_path() {
-  local path="$1" parent
-  [[ -n "$path" && ! -L "$path" ]] || {
-    printf 'Refusing unsafe symlink output path: %s\n' "$path" >&2
-    return 1
-  }
-  parent="$(dirname -- "$path")"
-  [[ -d "$parent" ]] || mkdir -p -- "$parent"
-  [[ ! -L "$parent" ]]
-}
 
 load_exclusions() {
   local exclusion
@@ -70,10 +58,6 @@ remove_exclusion() {
 vulnerability_scan() {
   local root="${1:-/}"
   local item count=0
-  if is_android_without_root && [[ $# -eq 0 ]]; then
-    root="${HOME:-/data/data/com.termux/files/home}"
-    printf 'Android without root: limiting filesystem audit to %s.\n' "$root"
-  fi
   [[ -d "$root" ]] || { printf 'Scan root does not exist: %s\n' "$root" >&2; return 2; }
   load_exclusions
   printf 'Read-only vulnerability scan: %s\n' "$root"
@@ -230,215 +214,10 @@ auto_defend() {
   block_rejected_ips
 }
 
-is_android() {
-  local kernel_info android_sdk
-  kernel_info="$(uname -a 2>/dev/null || true)"
-  android_sdk="$(getprop ro.build.version.sdk 2>/dev/null || true)"
-  [[ -n "${ANDROID_ROOT:-}" || -n "${ANDROID_DATA:-}" || -n "${TERMUX_VERSION:-}" || \
-    -f /system/bin/app_process || -f /system/bin/app_process64 || \
-    -f /system/build.prop || "$kernel_info" == *[Aa]ndroid* || "$android_sdk" =~ ^[0-9]+$ ]]
-}
-
-is_android_without_root() {
-  is_android && [[ $EUID -ne 0 ]]
-}
-
-adb_command() {
-  command -v adb >/dev/null 2>&1 || {
-    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
-    return 127
-  }
-  adb devices
-}
-
-adb_target_args() {
-  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
-    printf '%s\n' '-s' "$MYUN_ADB_SERIAL"
-  fi
-}
-
-adb_require_authorized() {
-  local adb_serial="${MYUN_ADB_SERIAL:-}" state serial
-  local -a adb_target=()
-  command -v adb >/dev/null 2>&1 || {
-    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
-    return 127
-  }
-  if [[ -n "$adb_serial" ]]; then
-    adb_target=(-s "$adb_serial")
-    state="$(adb "${adb_target[@]}" get-state 2>/dev/null || true)"
-    [[ "$state" == 'device' ]] || {
-      printf 'ADB device is not authorized or unavailable: %s\n' "$adb_serial" >&2
-      printf 'Unlock the phone and accept the USB/Wi-Fi debugging prompt.\n' >&2
-      return 1
-    }
-    return 0
-  fi
-  while IFS=$'\t ' read -r serial state _; do
-    [[ -n "$serial" && "$state" == 'device' ]] && return 0
-  done < <(adb devices 2>/dev/null | sed '1d;/^[[:space:]]*$/d')
-  printf 'No authorized ADB device is connected.\n' >&2
-  printf 'Unlock the phone and accept the USB/Wi-Fi debugging prompt.\n' >&2
-  return 1
-}
-
-adb_package_installed() {
-  local package_name="$1"
-  local -a adb_target=()
-  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
-    adb_target=(-s "$MYUN_ADB_SERIAL")
-  fi
-  adb "${adb_target[@]}" shell pm path "$package_name" 2>/dev/null | grep -q '^package:'
-}
-
-adb_permission_status() {
-  local package_name="$1" permission
-  local -a adb_target=()
-  shift
-  [[ "$package_name" =~ ^[A-Za-z0-9_.]+$ ]] || {
-    printf 'Invalid Android package name: %s\n' "$package_name" >&2
-    return 2
-  }
-  [[ $# -gt 0 ]] || {
-    printf 'At least one Android permission is required.\n' >&2
-    return 2
-  }
-  adb_require_authorized || return
-  if [[ -n "${MYUN_ADB_SERIAL:-}" ]]; then
-    adb_target=(-s "$MYUN_ADB_SERIAL")
-  fi
-  adb_package_installed "$package_name" || {
-    printf 'Package is not installed on the selected device: %s\n' "$package_name" >&2
-    return 1
-  }
-  for permission in "$@"; do
-    [[ "$permission" =~ ^[A-Za-z0-9_.]+$ ]] || {
-      printf 'Invalid Android permission: %s\n' "$permission" >&2
-      return 2
-    }
-    adb "${adb_target[@]}" shell dumpsys package "$package_name" 2>/dev/null |
-      grep -E "^[[:space:]]*${permission}(:|[[:space:]])" ||
-      printf 'Permission not reported for %s: %s\n' "$package_name" "$permission"
-  done
-}
-
-adb_permission() {
-  local action="$1" package_name="$2" permission adb_serial
-  local -a adb_target=()
-  shift 2
-
-  [[ "$package_name" =~ ^[A-Za-z0-9_.]+$ ]] || {
-    printf 'Invalid Android package name: %s\n' "$package_name" >&2
-    return 2
-  }
-  [[ $# -gt 0 ]] || {
-    printf 'At least one Android permission is required.\n' >&2
-    return 2
-  }
-  adb_serial="${MYUN_ADB_SERIAL:-}"
-  if [[ -n "$adb_serial" ]]; then
-    adb_target=(-s "$adb_serial")
-  fi
-  command -v adb >/dev/null 2>&1 || {
-    printf 'ADB is unavailable. Install Android platform-tools first.\n' >&2
-    return 127
-  }
-  adb_require_authorized || return
-  adb_package_installed "$package_name" || {
-    printf 'Package is not installed on the selected device: %s\n' "$package_name" >&2
-    return 1
-  }
-  for permission in "$@"; do
-    [[ "$permission" =~ ^[A-Za-z0-9_.]+$ ]] || {
-      printf 'Invalid Android permission: %s\n' "$permission" >&2
-      return 2
-    }
-    [[ "$permission" != *MANAGE_EXTERNAL_STORAGE* && "$permission" != *WRITE_SETTINGS* && \
-      "$permission" != *PACKAGE_USAGE_STATS* ]] || {
-      printf 'Refusing special Android permission through this helper: %s\n' "$permission" >&2
-      return 2
-    }
-    if adb "${adb_target[@]}" shell pm "$action" "$package_name" "$permission"; then
-      printf '%s: %s -> %s\n' "$action" "$permission" "$package_name"
-    else
-      printf 'ADB could not %s %s for %s.\n' "$action" "$permission" "$package_name" >&2
-      return 1
-    fi
-  done
-}
-
-security_check() {
-  local path directory insecure_path=0
-  printf '[SECURITY CHECK: READ-ONLY]\n'
-  printf 'Device: %s\n' "$(detect_device_type)"
-  printf 'User: %s (EUID=%s)\n' "$(whoami 2>/dev/null || printf unknown)" "${EUID:-unknown}"
-  if [[ "${EUID:-1}" -eq 0 ]]; then
-    printf 'WARNING: running as root increases impact of mistakes.\n'
-  else
-    printf 'OK: running without root.\n'
-  fi
-  printf 'ADB: '
-  if command -v adb >/dev/null 2>&1; then
-    printf 'installed\n'
-    adb devices 2>/dev/null | sed '1d;/^[[:space:]]*$/d' || true
-  else
-    printf 'not installed\n'
-  fi
-  printf 'PATH checks:\n'
-  IFS=: read -r -a security_path_entries <<< "${PATH:-}"
-  for directory in "${security_path_entries[@]}"; do
-    [[ -d "$directory" ]] || continue
-    if [[ -w "$directory" && ! -O "$directory" ]]; then
-      printf 'WARNING: writable PATH directory not owned by current user: %s\n' "$directory"
-      insecure_path=1
-    fi
-  done
-  [[ "$insecure_path" -eq 0 ]] && printf 'OK: no suspicious writable PATH directory found.\n'
-  for path in "$MYUN_LOG" "$MYUN_STATUS_FILE"; do
-    if [[ -e "$path" && -L "$path" ]]; then
-      printf 'WARNING: refusing trusted output symlink: %s\n' "$path"
-    fi
-  done
-  printf 'No system files, network rules, or Android settings were modified.\n'
-}
-
-detect_device_type() {
-  local kernel_info
-  kernel_info="$(uname -a 2>/dev/null || true)"
-
-  if is_android; then
-    printf 'PHONE (Android/Termux)\n'
-  elif [[ -n "${WSL_DISTRO_NAME:-}" || "$kernel_info" == *Microsoft* || "$kernel_info" == *microsoft* ]]; then
-    printf 'PC (WSL)\n'
-  elif [[ "${OS:-}" == 'Windows_NT' ]]; then
-    printf 'PC (Windows)\n'
-  elif [[ "$(uname -s 2>/dev/null || true)" == 'Darwin' ]]; then
-    printf 'PC (macOS)\n'
-  else
-    printf 'PC (Linux)\n'
-  fi
-}
-
 ip_scan() {
   local endpoint ip scanned_count=0 safe_count=0 rejected_count=0 unclassified_count=0
   local -a scanned_ips=()
   declare -A seen=()
-
-  if is_android_without_root; then
-    printf '[NETWORK SCAN UNAVAILABLE]\n'
-    printf 'Android without root blocks ARP/neighbour-table access and active network discovery.\n'
-    printf 'No network probes or firewall changes were attempted.\n'
-    log_scan 'ip_scan unavailable=android_without_root reason=arp_and_active_discovery_restricted'
-    return 0
-  fi
-
-  command -v ss >/dev/null 2>&1 || {
-    printf '[NETWORK SCAN UNAVAILABLE]\n'
-    printf 'The ss command is unavailable; no network discovery was attempted.\n'
-    log_scan 'ip_scan unavailable=ss_missing'
-    return 0
-  }
-
   while IFS= read -r endpoint; do
     ip="$(printf '%s\n' "$endpoint" | sed -E 's/^\[([^]]+)\]:[0-9]+$/\1/; s/:([0-9]+)$//')"
     [[ -z "$ip" || "$ip" == '*' || "$ip" == '0.0.0.0' || "$ip" == '::' ]] && continue
@@ -478,16 +257,13 @@ ip_scan() {
   done
   printf '\nScan state: scanned=%s safe=%s rejected=%s unclassified=%s\n' \
     "$scanned_count" "$safe_count" "$rejected_count" "$unclassified_count"
-  safe_output_path "$MYUN_STATUS_FILE" || return 1
   printf '%s\n' "last_scan=$(date '+%Y-%m-%d %H:%M:%S')" > "$MYUN_STATUS_FILE"
   printf '%s\n' "scanned=$scanned_count" "safe=$safe_count" "rejected=$rejected_count" "unclassified=$unclassified_count" >> "$MYUN_STATUS_FILE"
   printf '\nNo network changes were made.\n'
 }
 
 show_scan_status() {
-  if [[ -L "$MYUN_STATUS_FILE" ]]; then
-    printf 'Refusing unsafe symlink status path: %s\n' "$MYUN_STATUS_FILE" >&2
-  elif [[ -f "$MYUN_STATUS_FILE" ]]; then
+  if [[ -f "$MYUN_STATUS_FILE" ]]; then
     printf 'Scan status file: %s\n' "$MYUN_STATUS_FILE"
     cat "$MYUN_STATUS_FILE"
   else
@@ -496,355 +272,7 @@ show_scan_status() {
 }
 
 log_scan() {
-  safe_output_path "$MYUN_LOG" || return 1
   printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$MYUN_LOG"
-}
-
-process_audit() {
-  printf '[PROCESS AUDIT: READ-ONLY]\n'
-  if command -v ps >/dev/null 2>&1; then
-    ps -eo user,pid,ppid,comm,args --sort=pid 2>/dev/null || ps 2>/dev/null
-  else
-    printf 'ps is unavailable; process audit skipped.\n'
-  fi
-  printf '\nNo process was stopped or modified.\n'
-}
-
-host_threat_audit() {
-  printf '[LOCAL HOST THREAT REVIEW: READ-ONLY]\n'
-  printf 'This reports indicators only; process names and network peers do not prove compromise.\n\n'
-  printf '[Listening services]\n'
-  if command -v ss >/dev/null 2>&1; then
-    ss -lntup 2>/dev/null || ss -lnt 2>/dev/null || true
-  else
-    printf 'ss is unavailable; listening-service review skipped.\n'
-  fi
-  printf '\n[Recent authentication failures]\n'
-  if command -v journalctl >/dev/null 2>&1; then
-    journalctl --since '24 hours ago' --no-pager 2>/dev/null |
-      grep -Ei 'Failed password|Invalid user|authentication failure' | tail -n 30 ||
-      printf 'No matching entries found or journal access unavailable.\n'
-  else
-    printf 'journald is unavailable; check your distribution authentication logs manually.\n'
-  fi
-  printf '\n[Filesystem indicators]\n'
-  vulnerability_scan "${1:-/}"
-  printf '\nNo processes, files, or network rules were changed. Review findings before taking action.\n'
-}
-
-stop_owned_process() {
-  local pid owner current
-  pid="${1:-}"
-  [[ "$pid" =~ ^[1-9][0-9]*$ ]] || {
-    printf 'Usage: %s --stop-owned-process PID\n' "${0##*/}" >&2
-    return 2
-  }
-  [[ "$pid" != "$$" && "$pid" != 1 ]] || {
-    printf 'Refusing to stop this script or PID 1.\n' >&2
-    return 2
-  }
-  kill -0 "$pid" 2>/dev/null || { printf 'PID is not running: %s\n' "$pid" >&2; return 1; }
-  current="$(id -u)"
-  owner="$(ps -o uid= -p "$pid" 2>/dev/null | tr -d '[:space:]')"
-  [[ -n "$owner" && "$owner" == "$current" ]] || {
-    printf 'Refusing: PID %s is not owned by the current user.\n' "$pid" >&2
-    return 1
-  }
-  [[ "${MYUN_CONFIRM_STOP_PID:-}" == "$pid" ]] || {
-    printf 'No process stopped. To confirm graceful termination, set MYUN_CONFIRM_STOP_PID=%s.\n' "$pid"
-    return 1
-  }
-  kill -TERM "$pid" && printf 'Sent SIGTERM to owned PID %s; no force-kill was used.\n' "$pid"
-}
-: <<'MYUN_DOCUMENTATION_BEGIN'
-[minimum sdk 35]
-
-⛔️0 viruses of all files
-----
-⚠️Antivirus scanners can detect viruses because it has an antivirus component. It cleans viruses and more.
-
-# Myun - Ultimate Protection Shield v8.3 (Mobile & PC)
-
-Myun v8.3 is the most advanced protection system designed for both mobile devices (Termux/Android) and Windows PCs. It features proactive neutralization, attack reflection, and deep system recovery.
-# MYUN v8.5 ULTIMATE FORTRESS SHIELD
-
-**Najpotężniejszy silnik ochronny, jaki kiedykolwiek stworzono. Niepokonany. Niepowstrzymany. Synergia wieloplatformowa.**
-
----
-
-## 🛡️ Obrona rdzenia (ponad 350 warstw)
-- **Ultimate Un-Shield Engine**: Cofa zmiany w systemie, czyści ciągi wirusów i przywraca integralność sprzętu (mikrofon/kamera/głośniki).
-- **HACK-REFLECT V2**: Automatycznie wykrywa adresy IP intruzów (v4/v6) i przekazuje 100% obciążenia procesora/sieci atakującemu.
-- **Celowanie MIL-SPEC**: Śledzenie IP-GPS z mapowaniem kierunkowym (N, S, W, W) i identyfikacją systemu operacyjnego intruza.
-- **Critical Process Shield**: (PC) Oznaczono jako krytyczny dla systemu. Zakończenie powoduje natychmiastowy BSOD, aby zapobiec wyciekowi danych.
-- **Early-Boot Guardian**: Uruchamia się za pomocą `Userinit`, aby chronić system przed załadowaniem pulpitu.
-
----
-
-## ⌨️ Polecenia terminala (wersja PC - PowerShell/EXE)
-Wprowadź je w pomarańczowym polu terminala na dole:
-
-### ⚙️ SYSTEM I CORE
-- `help`: Wyświetla pełną listę poleceń wojskowych.
-- `un all`: Uruchom pełne odzyskiwanie master i wymuszanie ochrony.
-- `scan router`: Dokładne skanowanie lokalnej bramy i tabeli ARP.
-- `scan services`: Audyt usług systemu Windows w poszukiwaniu ukrytych backdoorów.
-- `scan errors`: Sprawdź dzienniki zdarzeń systemu Windows w poszukiwaniu krytycznych błędów systemowych.
-- `repair system`: Napraw rejestr (BAD_SYSTEM_CONFIG_INFO) i BCD.
-- `diag network`: Wyczyść DNS, zresetuj Winsock i zoptymalizuj stos IP. - `lock remote`: Natychmiastowe zablokowanie całego zdalnego dostępu (RDP, AnyDesk, VNC).
-- `kernel scan`: Weryfikacja pliku `ntoskrnl.exe` i sygnatur sterowników.
-- `ps`: Wyświetla listę aktywnych procesów wraz ze statusem bezpieczeństwa.
-
-### 🔍 SKANOWANIE ZAAWANSOWANE
-- `scan full`: Skanuje cały komputer, w tym System32 i Root.
-- `scan integrity`: Wykrywa ukryte pliki wirusów bez formatu/rozszerzenia.
-- `scan vision`: Analiza pakietów cyfrowego monitoringu CCTV w celu wykrycia sygnatur intruzów.
-- `scan hide`: Wykrywa ukryte złośliwe oprogramowanie i ukryte procesy kradzieży.
-- `scan dangerous`: Blokuje wektory ataków zero-day i zero-click.
-- `scan image`: Wykrywa złośliwy kod ukryty w plikach graficznych.
-
-### 🚑 ODZYSKIWANIE (UN-SERIES)
-- `unblocked`, `un dialer`, `un risk`, `un hacked`, `un trojan`, `un paidned`.
-- `un virus`, `un rat`, `un ransomware`, `un spyware`, `un rootkit`, `un worm`.
-- `un credentials` : Chroni LSASS przed przechwytywaniem pamięci.
-- `un token` / `un session` : Neutralizuje kradzież sesji/tokenów.
-- `un (android|mac|windows) data` : Odzyskuje dane z określonych platform.
-- `un (application|program|file|system) overwrite` : Cofa złośliwe nadpisanie.
-
-### ⚔️ WALKA I UKRYCIE
-- `disconnect hack` : Wymuś przerwanie aktywnych sesji hakera.
-- `geo destruct`: Zlokalizuj intruza i zniszcz dane terminala w źródle.
-- `block [ip]`: Ręczna blokada określonego adresu IPv4/IPv6.
-- `block spam`: Filtruj przychodzące wektory spamu/phishingu.
-- `clear root`: Oczyść katalog główny i sektory rozruchowe.
-
----
-
-## 🐧 Polecenia terminala (wersja Linux/WSL - myun.sh)
-Wpisz interaktywnie poniższe polecenia, gdy tarcza jest aktywna:
-- `help`: Wyświetl polecenia obrony Linuksa.
-- `un all`: Wymuś wszystkie ponad 350 warstw w systemie Linux/WSL.
-- `scan`: Wykonaj diagnostykę sieci i bramy.
-- `fix`: Napraw stos sieciowy i opróżnij pamięć podręczną tras.
-- `logs`: Wyświetl logi bezpieczeństwa w czasie rzeczywistym.
-- `exit`: Bezpiecznie wyłącz tarczę.
-
-### Audyt dysku i lista wykluczeń
-
-`myun.sh --vuln-scan /` wykonuje read-only audyt aktualizacji pakietów oraz plików z prawem zapisu dla każdego użytkownika i bitami SUID/SGID. Skan nie usuwa ani nie blokuje plików.
-
-- `myun.sh --exclusions`: pokaż listę wykluczeń.
-- `myun.sh --add-exclusion /ścieżka`: dodaj absolutną ścieżkę do wykluczeń.
-- `myun.sh --remove-exclusion /ścieżka`: usuń ścieżkę z listy.
-
-Lista jest przechowywana domyślnie w `~/.config/myun/exclusions.txt`. Można zmienić lokalizację przez zmienną `MYUN_EXCLUSIONS_FILE`. Każda linia to osobna ścieżka, a linie zaczynające się od `#` są komentarzami.
-
-### Lista IP
-
-- `myun.sh --ip-scan`: pokaż IP wykryte w aktywnych połączeniach oraz podziel je na bezpieczne, odrzucone i nieklasyfikowane.
-- `myun.sh --status`: pokaż czas ostatniego skanu i liczniki adresów.
-- `myun.sh --logs`: pokaż ostatnie wpisy skanu, w tym kategorie adresów IP.
-- `myun.sh --add-rejected-ip 203.0.113.10`: dodaj adres do lokalnej denylisty.
-- `myun.sh --remove-rejected-ip 203.0.113.10`: usuń adres z denylisty.
-- `myun.sh --rejected-ips`: pokaż denylistę.
-- `sudo myun.sh --block-rejected`: zastosuj lokalne reguły DROP wyłącznie dla adresów z denylisty.
-- `sudo myun.sh --auto-defend`: wykonaj jednorazowy raport połączeń i lokalnie zablokuj tylko adresy z denylisty.
-- `sudo env MYUN_CONFIRM_LOCKDOWN=YES bash myun.sh --lockdown`: odrzuć nowe połączenia przychodzące lokalnie, zachowując loopback i już ustanowione połączenia.
-- `sudo bash myun.sh --unlock`: usuń tylko reguły lockdownu utworzone przez MYUN.
-
-Bezpieczne oznaczają wyłącznie adresy loopback, prywatne i link-local. Publiczne adresy trafiają do `UNCLASSIFIED`, chyba że zostały ręcznie dodane do denylisty. Raport nie blokuje połączeń i nie identyfikuje automatycznie właściciela adresu.
-Na Androidzie/Termuxie bez roota system ogranicza dostęp do ARP i aktywnego wykrywania urządzeń. `--ip-scan` zgłasza wtedy brak dostępności i nie wysyła sond sieciowych; nie jest to pełny skan podsieci. Poza Androidem pokazuje tylko aktywne połączenia ustanowione, dzieli je na lokalne i globalne oraz opcjonalnie wyświetla GeoIP publicznego adresu przez lokalne `geoiplookup` lub bazę wskazaną w `MYUN_GEOIP_DB`. Publiczny adres jest oznaczony jako zdalny do weryfikacji, nie jako automatycznie potwierdzony haker.
-`myun.sh --activity-audit` wykonuje dodatkowy audyt CPU, load average i liczby aktywnych połączeń. Wynik `MEDIUM/HIGH REVIEW` jest tylko wskaźnikiem do ręcznej kontroli; samo obciążenie nie potwierdza włamania.
-`--auto-defend` blokuje teraz wyłącznie adres z denylisty, dla którego lokalne logi SSH/journald zawierają nieudane uwierzytelnienie (`Failed password`, `Invalid user` lub `authentication failure`). Bez takiego dowodu raportuje sytuację i nie zmienia firewalla.
-`myun.sh --intrusion-check` sprawdza lokalne logi SSH (`auth.log`, `secure` i journald) z ostatnich 24 godzin i pokazuje kandydackie adresy źródłowe dla nieudanych lub udanych logowań. Okno można zmienić przez `MYUN_INTRUSION_WINDOW="7 days ago"`. Brak wpisów oznacza brak dostępnych dowodów w sprawdzonych logach, a nie gwarancję, że włamania nie było.
-`myun.sh --listening-audit` raportuje nasłuchujące porty i PID-y procesów, jeśli system pozwala je odczytać. `MYUN_CONFIRM_BLOCK_PORT=YES sudo myun.sh --block-port 8080` blokuje przychodzący TCP/UDP na wskazanym porcie; proces nie jest zabijany.
-`myun.sh --blocklist` pokazuje widoczną listę reguł blokujących zastosowanych przez skrypt. Domyślna lokalizacja to `~/.config/myun/blocklist.txt`, którą można zmienić przez `MYUN_BLOCKLIST_FILE`.
-Zakresy `10.0.0.0/8`, `172.16.0.0/12` i `192.168.0.0/16` są prywatne, nie globalne. Ich blokowanie wykonuje `MYUN_CONFIRM_BLOCK_PRIVATE=YES sudo myun.sh --block-private` i może odciąć LAN, WSL, Termux lub router.
-Żądany zakres `1.x.x.x-255.x.x.x` blokuje `MYUN_CONFIRM_BLOCK_IPV4=YES sudo myun.sh --block-ipv4`. To blokada całego przychodzącego IPv4 poza `0.0.0.0`, również adresów prywatnych, więc może całkowicie odciąć łączność.
-Do obsługi telefonu przez ADB z komputera użyj `myun.sh --adb-devices`, aby sprawdzić połączenie, a następnie `myun.sh --adb-grant com.example.app android.permission.CAMERA android.permission.ACCESS_FINE_LOCATION`. Cofanie wykonuje `myun.sh --adb-revoke com.example.app android.permission.CAMERA`. Nie wymaga to roota, ale wymaga włączonego debugowania USB lub bezprzewodowego oraz zaakceptowania klucza ADB na telefonie. Przy wielu urządzeniach ustaw `MYUN_ADB_SERIAL`.
-`myun.sh --adb-status com.example.app android.permission.CAMERA` pokazuje status uprawnienia, a `myun.sh --security-check` wykonuje lokalny audyt tylko do odczytu. Skrypt odrzuca nieautoryzowane urządzenia ADB, nieistniejące pakiety i specjalne uprawnienia wymagające osobnej obsługi Androida.
-Blokowanie jest osobną, jawną operacją i nie wysyła ruchu zwrotnego do żadnego adresu.
-Automatyczna obrona nie wykonuje refleksji, skanowania cudzych systemów, ataków zwrotnych ani uruchamiania narzędzi ofensywnych; chroni wyłącznie ten komputer.
-Lockdown dotyczy tylko lokalnego firewalla; w WSL nie odłącza urządzeń od routera ani całego Windowsa.
-
----
-
-## 📱 Parzystość terminala (wersja APK)
-Wersja na PC jest teraz w 100% kompatybilna z zestawem poleceń APK:
-# 🛡️ MYUN ULTIMATE PROTECTION - Dokumentacja Poleceń
-
-Oto kompletna lista poleceń dostępnych w terminalu MYUN, zaprojektowana do wykrywania, neutralizowania i naprawiania zaawansowanych ataków hakerskich oraz nadpisanych systemów.
-
-## 🔎 Skanowanie i Wykrywanie (Scanning)
-| Komenda | Opis |
-| :--- | :--- |
-| `scan router` | Głęboki skan podsieci /24, wykrywanie ukrytych tuneli RAT i analiza ARP bramy. |
-| `scann all process` | Skanowanie wszystkich procesów systemowych i zamykanie niebezpiecznych zadań w zakresie THEFT-DANGEROUS. |
-| `scan dangerous` | Skanowanie pod kątem ataków Zero-Click, Zero-Day i aktywnych trojanów RAT. |
-| `hardware scann` | Skanowanie rejestrów CPU/GPU oraz weryfikacja integralności firmware'u sprzętowego. |
-# | `skan routera` | Alternatywna komenda dla polskiej wersji językowej. |
-## 🛠️ Naprawa Nadpisanego Systemu (Overwrite & System Fix)
-| Komenda | Opis |
-| :--- | :--- |
-| `fix-settings` | Resetuje uprawnienia "Modify System Settings", usuwa hakerskie nakładki (overlays) i przywraca kontrolę nad ustawieniami. |
-| `un-overwrite-apps` | Analizuje sumy kontrolne aplikacji systemowych i usuwa złośliwe nadpisania w `/system/priv-app`. |
-| `restore-sys-apps` | Wymusza reinstalację i przywrócenie fabrycznego kodu binarnego usług systemowych. |
-| `deep-fix` | Siłowa naprawa uszkodzonych i nadpisanych sektorów partycji `/system`, `/vendor` i `/product`. |
-| `sys-rebuild` | Pełna odbudowa struktury partycji w trybie RAW, usuwająca "zabezpieczone" zmiany hakerskie. |
-| `fix bootloader` | Analiza i naprawa sektorów rozruchowych MBR/GPT oraz usuwanie złośliwego kodu z boot-sektorów. |
-| `fix firmware` | Porównywanie firmware'u z sumami producenta i wstrzykiwanie bezpiecznych łatek (Hardened Firmware). |
-
-## ⚔️ Aktywna Obrona i Neutralizacja (Un-Commands)
-| Komenda | Opis |
-| :--- | :--- |
-| `activate all` | Aktywacja wszystkich 326+ warstw ochrony jednocześnie (Shield Matrix ARMED). |
-| `shield-max` | Maksymalny tryb czułości tarczy: blokowanie wszystkich wejść, portów i izolacja jądra. |
-| `un-block` | Całkowite czyszczenie i resetowanie reguł firewall (iptables) do stanu fabrycznego. |
-| `un-all` | Całkowite czyszczenie piaskownicy aplikacji, usunięcie telemetrycznych danych sesji i reset lokalny. |
-| `un-hacked` | Usuwanie złośliwych ciągów znaków (virus strings) z partycji `/system`, `/boot` i `/root`. |
-| `un-spyware` | Odcinanie dostępu do mikrofonu/kamery dla nieautoryzowanych procesów. |
-| `un-ransom` | Heurystyczna neutralizacja procesów szyfrujących i próba przywrócenia integralności plików. |
-| `un-pegasus` | Specjalistyczne czyszczenie z zaawansowanych backdoorów inwigilacyjnych i szpiegowskich. |
-| `un-dialers` | Wykrywanie i zabijanie skryptów wykonujących nieautoryzowane połączenia. |
-| `un-trojans` | Zamykanie połączeń Command & Control (C&C) i neutralizacja trojanów. |
-| `un-superscripted` | Dekodowanie i usuwanie złośliwych ładunków ukrytych w nadpisanych skryptach systemowych. |
-| `un risk malware safeguard` | Uruchomienie procedury bezpieczeństwa zabijającej procesy zidentyfikowane jako malware. |
-
-## 🛰️ Namierzanie i Kontrofensywa (Hacker Trace & Strike-Back)
-| Komenda | Opis |
-| :--- | :--- |
-| `show active hackers` | Wyświetla listę aktualnie namierzonych intruzów wraz z ich statusem (np. RAT TERMINATED). |
-| `show hacker ip` | Lokalizuje ostatnie aktywne IP hakera i wyświetla jego region na mapie zagrożeń. |
-| `hacker-gps` | Pobiera precyzyjne koordynaty GPS napastnika wraz z linkami do Google Maps. |
-| `hacker-map` | Generuje linki do wizualizacji lokalizacji napastnika (Moskwa, Pjongjang itp.). |
-| `trace-cam` | Aktywne namierzanie kamery urządzenia napastnika i wysłanie sygnału paraliżującego interfejs wideo. |
-| `trace-mic` | Namierzanie mikrofonu napastnika i wysłanie fali szumu (white-noise feedback loop). |
-| `hacker-hardware` | Identyfikacja sprzętu (ID procesora, model urządzenia) używanego przez włamywacza. |
-| `localizated ip` | Finalna procedura geokalizacji i wysłanie sekwencji niszczącej do terminala napastnika. |
-
-## 🌐 Kontrola Sieci (Network Control)
-| Komenda | Opis |
-| :--- | :--- |
-| `block rat connection` | Natychmiastowe odcięcie połączenia RAT na bramie (użycie: `block rat connection giweway =192.168.0.1`). |
-| `block spam all` | Aktywacja filtrów blokujących 100% spamu i komunikacji szpiegowskiej. |
-| `block connection out` | Blokada nieautoryzowanego wychodzącego transferu danych (Egress firewall). |
-| `un connect all` | Natychmiastowa izolacja sieciowa – rozłączenie wszystkich aktywnych połączeń. |
-| `un-trace` | Wykonanie szczegółowego śledzenia trasy pakietów w sieci globalnej. |
-
-## 🧠 Moduły Specjalistyczne (System Hardening)
-| Komenda | Opis |
-| :--- | :--- |
-| `un-ssl` | Weryfikacja certyfikatów i wzmocnienie tuneli SSL-Pinning. |
-| `un-dns` | Oczyszczanie zapytań DNS pod kątem spyware, phishing i rogue-redirects. |
-| `un-waf` | Aktywacja Web Application Firewall (ochrona przed SQLi, XSS, CSRF). |
-| `un-brute` | Blokada i automatyczne banowanie IP próbujących ataków siłowych na hasła. |
-| `un-sandbox` | Reinforcing izolacji procesów w kontenerach o wysokiej entropii. |
-| `un-pegasus` | Procedura neutralizacji exploitów typu Zero-Click. |
-
-## 🧪 Narzędzia Odzyskiwania (Data Integrity)
-| Komenda | Opis |
-| :--- | :--- |
-| `decoding` | Analiza plików via silnik neuronowy i przywracanie sum kontrolnych plików zainfekowanych. |
-| `de changes` | Cofanie zmian w interfejsie użytkownika i modyfikacjach systemowych. |
-| `de compresion` | Rozpakowywanie chronionych warstw danych i weryfikacja ich integralności. |
-| `clear all virus` | Całkowita sanityzacja partycji root ze złośliwych ciągów znaków. |
-
----
-**Uwaga:** System MYUN działa w trybie **Absolute Protection**. Każda komenda wpisana w terminalu jest natychmiastowo synchronizowana z silnikiem jądra systemu i macierzą ochrony. Wpisz `help` w aplikacji, aby zobaczyć skróconą wersję tej listy.
-
-
----
-
-## ⚠️ Ostrzeżenie dotyczące bezpieczeństwa
-MYUN v8.5 to narzędzie bezpieczeństwa wysokiego poziomu. Wymusza **RtlSetProcessIsCritical**. W trybie administratora nie należy wymuszać zakończenia procesu za pomocą narzędzi zewnętrznych; należy użyć **Secure Exit** z zasobnika systemowego, aby zapobiec błędom TCB/jądra.
-
-**NIEOSTATECZNE: OCHRONA WYMUSZONA. WSZYSTKO NAPRAWIONE.** 🛡️💎🚀
-### Instalacja i Pliki:
-- **myun.sh**: Skrypt dla Linux/Termux (Android).
-- **myun.bat**: Główny starter dla Windows.
-- **myun_gui.ps1**: Natywny interfejs graficzny Windows (PowerShell).
-- **myun.main.kts**: Wersja Kotlin (wymaga Android Studio/JDK).
-- **myun_silent.vbs**: Cichy start bez okna konsoli.
-### Nowości w wersji v8.3:
-- **Kompaktowe GUI**: Przebudowany interfejs graficzny, który mieści ponad 20 systemów ochrony w małym, czytelnym oknie.
-- **System Powiadomień**: Ochrona "myun" informuje o zablokowanych próbach ataku bezpośrednio przez powiadomienia Windows.
-- **Un Re-Attack & Master Recovery**: Rozszerzone systemy odpierania ponownych ataków i przywracania integralności kodu.
-- **Data Grabber & Keylogger Shield**: Aktywna blokada skryptów kradnących dane i logujących klawisze.
-- **Optymalizacja**: Program zużywa minimalne zasoby systemowe, działając płynnie w tle.
-
-### Główne Funkcje:
-- **Strażnik-Reflektor:** Automatycznie przekierowuje wykryte ataki z powrotem do adresu IP źródła.
-- **Consent Guard:** Blokuje nieautoryzowane przesyły danych bez zgody użytkownika.
-- **Universal Un-All:** Tryb master recovery naprawiający wszystkie luki bezpieczeństwa (Status: FIXED ALL).
-- **Deep String Scanning:** Skanowanie integralności kodu i usuwanie zmian wprowadzonych przez wirusy.
-- **Global Threat Shield:** Blokowanie ataków DDoS, Phishing oraz Brute Force.
-
-## Instalacja i Uruchomienie
-
-### Windows (Zalecane)
-1. Uruchom **`myun.bat`** aby włączyć dashboard i GUI.
-2. Aby program startował z systemem, skopiuj skrót do **`myun_silent.vbs`** do folderu Autostart (`shell:startup`).
-3. **Ważne:** Dla najlepszej wydajności i zaawansowanego monitorowania sieci (komenda `ss`), zainstaluj **WSL**
- (Windows Subsystem for Linux).
-#
-`Jeśli masz wsl możesz sprawdzić podsieć  bez tego ip hakerów nie są widoczne`
-
-### Android (Termux)
-1. Uruchom `bash myun.sh`.
----
-
-cyberguard
----
-|name. |type|layers|more info|
-| :--- | :--- |:---| :---|
-|program|tool|500| how use|used for self-defense
-|cyberguard|secturity/guard|add new 150 tools|used for self-defense|
-|cybersec|decipher|unblocked|undo|more..|
----
-## Darowizny (Donations)
-Jeśli Myun Ci pomaga, możesz wesprzeć projekt:
-- **Revolut:** `@piotr120`
-- **Bitcoin:** `1BDRcUWDLCvxHhxm9yScH7GTPY8D4wvJ5t`
-
----
-*Autor: Piotr (@piotr120)*
-"Jak tarcza, odbijająca ataki prosto w hakera."
-
-MYUN_DOCUMENTATION_BEGIN
-
-network_audit() {
-  printf '[NETWORK AUDIT: READ-ONLY]\n'
-  if command -v ss >/dev/null 2>&1; then
-    ss -lntup 2>/dev/null || ss -lnt 2>/dev/null
-  elif command -v netstat >/dev/null 2>&1; then
-    netstat -lntup 2>/dev/null || netstat -lnt 2>/dev/null
-  else
-    printf 'ss/netstat is unavailable; network audit skipped.\n'
-  fi
-  printf '\nNo firewall or network settings were changed.\n'
-}
-
-integrity_check() {
-  local path
-  command -v sha256sum >/dev/null 2>&1 || {
-    printf 'sha256sum is unavailable; integrity check skipped.\n' >&2
-    return 127
-  }
-  [[ $# -gt 0 ]] || {
-    printf 'Usage: %s --integrity-check FILE...\n' "${0##*/}" >&2
-    return 2
-  }
-  printf '[FILE INTEGRITY: READ-ONLY]\n'
-  for path in "$@"; do
-    if [[ -f "$path" && ! -L "$path" ]]; then
-      sha256sum -- "$path"
-    elif [[ -L "$path" ]]; then
-      printf 'Skipped symlink: %s\n' "$path" >&2
-    else
-      printf 'File unavailable: %s\n' "$path" >&2
-    fi
-  done
-  printf 'No files were modified.\n'
 }
 
 show_header() {
@@ -855,13 +283,12 @@ show_header() {
 }
 
 scan_once() {
-  local now user host distro device_type mem_total mem_available mem_used disk ip kernel uptime proc_count
+  local now user host distro mem_total mem_available mem_used disk ip kernel uptime proc_count
 
   now="$(date '+%Y-%m-%d %H:%M:%S')"
   user="$(whoami 2>/dev/null || echo unknown)"
   host="$(hostname 2>/dev/null || echo unknown)"
   distro="${WSL_DISTRO_NAME:-$(uname -r 2>/dev/null || echo unknown)}"
-  device_type="$(detect_device_type)"
   mem_total="$(awk '/MemTotal/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_available="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_used=$(( mem_total - mem_available ))
@@ -874,7 +301,6 @@ scan_once() {
   printf 'Time: %s\n' "$now"
   printf 'User: %s\n' "$user"
   printf 'Host: %s\n' "$host"
-  printf 'Device: %s\n' "$device_type"
   printf 'WSL/Distro: %s\n' "$distro"
   printf 'Kernel: %s\n' "$kernel"
   printf 'Memory used: %s kB / %s kB\n' "$mem_used" "$mem_total"
@@ -884,24 +310,11 @@ scan_once() {
   printf 'Processes: %s\n' "$proc_count"
   printf '\n'
 
-  log_scan "scan device=$device_type user=$user host=$host ip=$ip procs=$proc_count"
-}
-
-show_live_dashboard() {
-  show_header
-  scan_once
-  ip_scan
-  printf '\n[SCAN STATUS]\n'
-  show_scan_status
-  printf '\n[RECENT LOGS]\n'
-  show_logs
-  printf '\nRefresh every %ss. Press Ctrl+C to stop.\n' "$MYUN_REFRESH_SECONDS"
+  log_scan "scan user=$user host=$host ip=$ip procs=$proc_count"
 }
 
 show_logs() {
-  if [[ -L "$MYUN_LOG" ]]; then
-    printf 'Refusing unsafe symlink log path: %s\n' "$MYUN_LOG" >&2
-  elif [[ -f "$MYUN_LOG" ]]; then
+  if [[ -f "$MYUN_LOG" ]]; then
     tail -n 25 "$MYUN_LOG"
   else
     printf 'No log file yet. Run --scan or --scan-once first.\n'
@@ -909,20 +322,9 @@ show_logs() {
 }
 
 usage() {
-  printf 'Usage: %s [--scan | --scan-once | --device | --security-check | --process-audit | --host-threat-audit [ROOT] | --stop-owned-process PID | --network-audit | --integrity-check FILE... | --adb-devices | --adb-grant PACKAGE PERMISSION... | --adb-revoke PACKAGE PERMISSION... | --adb-status PACKAGE PERMISSION... | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--scan | --scan-once | --vuln-scan [ROOT] | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
-  printf '  --device       detect phone/Android or PC platform\n'
-  printf '  --security-check read-only local runtime and ADB security checks\n'
-  printf '  --process-audit read-only process inventory\n'
-  printf '  --host-threat-audit [ROOT] read-only local service, auth-log, and filesystem review\n'
-  printf '  --stop-owned-process PID send SIGTERM only after explicit confirmation; current-user processes only\n'
-  printf '  --network-audit read-only listening socket inventory\n'
-  printf '  --integrity-check FILE... print SHA-256 hashes without changing files\n'
-  printf '  --adb-devices  list connected Android devices through ADB\n'
-  printf '  --adb-grant    grant selected runtime permissions through ADB\n'
-  printf '  --adb-revoke   revoke selected runtime permissions through ADB\n'
-  printf '  --adb-status   show selected package permission status through ADB\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --ip-scan      list scanned, safe, rejected and unclassified IPs\n'
   printf '  --status        show the latest scan state and counters\n'
@@ -944,49 +346,15 @@ usage() {
 case "${1:---scan}" in
   --scan)
     while true; do
-      show_live_dashboard
+      show_header
+      scan_once
+      printf 'Press Ctrl+C to stop. Refresh every %ss.\n' "$MYUN_REFRESH_SECONDS"
       sleep "$MYUN_REFRESH_SECONDS"
     done
     ;;
   --scan-once)
-    show_live_dashboard
-    ;;
-  --device)
-    detect_device_type
-    ;;
-  --security-check)
-    security_check
-    ;;
-  --process-audit)
-    process_audit
-    ;;
-  --host-threat-audit)
-    host_threat_audit "${2:-/}"
-    ;;
-  --stop-owned-process)
-    stop_owned_process "${2:-}"
-    ;;
-  --network-audit)
-    network_audit
-    ;;
-  --integrity-check)
-    shift
-    integrity_check "$@"
-    ;;
-  --adb-devices)
-    adb_command
-    ;;
-  --adb-grant|--adb-revoke)
-    [[ $# -ge 3 ]] || { usage >&2; exit 2; }
-    if [[ "$1" == '--adb-grant' ]]; then
-      adb_permission grant "$2" "${@:3}"
-    else
-      adb_permission revoke "$2" "${@:3}"
-    fi
-    ;;
-  --adb-status)
-    [[ $# -ge 3 ]] || { usage >&2; exit 2; }
-    adb_permission_status "$2" "${@:3}"
+    show_header
+    scan_once
     ;;
   --vuln-scan)
     vulnerability_scan "${2:-/}"
@@ -1040,7 +408,10 @@ case "${1:---scan}" in
   --legacy)
     printf 'Legacy mode is kept for reference only.\n'
     ;;
-  *)
+--reflect_mode)
+    printf 'Reflection mode is kept for reference only.\n,block all ip and mac and imei of attacker and neutralized all attack and destroy all devices of attacker,banned all devices of attacker and explode all devices of attacker and destroy all devices of attacker and neutralized all attack of attacker and blocked all ip and mac and imei of attacker'
+  ;;
+  --*)
     printf 'Unknown mode: %s\n' "$1" >&2
     usage >&2
     exit 2
@@ -1048,17 +419,8 @@ case "${1:---scan}" in
 esac
 
 exit 0
-'MYUN_LEGACY_CONTENT'
 
-# Zachowany stary, aktywny fragment — włączony, ponieważ nie jest poprawną składnią Bash.
-# repair="scan_repair"=automated repair= /root /bootloader /efi /boot
-# reflect="scan_reflect"=automated reflect= /root /bootloader /efi /boot
-# automated reflect= /root /bootloader /efi /boot
-# scan_boot_integrity
-# scan_bootloader
-# san_efi
-# scan all changes
-# automated repair= /root /bootloader /efi /boot
+ 'MYUN_LEGACY_CONTENT'
 
 # Skrypt weryfikacji spójności oprogramowania
 scan_boot_integrity
@@ -1867,24 +1229,21 @@ pomp;nuboibyonimo[,p\,]oi0p9b7y7iucro87ibui
 [m]p\-0-][087875crc67iv6ybuo9pn9o][oipoiuvi5tr6uctvibn
 m=0pon0[p9uyv7ic5tru7ivubponomm[]
 moiopvyt7uvtyboinimo[pop;liyut6ucytxexir67utvybuopnmop,]
-'poipnoliyvtil7ybu'npom=]popnli7yvtuycutvyb;on[m-po0p9o7yt7u6ytxrcuviybhj
- p'mp[['piuij5ctc7vibonm
+'poipnoliyvtil7ybu'npom=]popnli7yvtuycutvyb;onm-po0p9o7yt7u6ytxrcuviybhj
+ p'mp[[piuij5ctc7vibonm
 {'p;ioiuvtucyyvboin;il][
-[,pop;buyivybonimkp['okoliyv7ivtyb'pom[
-oiuoiucyrcuyvyioi{"pi9po86c8o7urtv8ibnimop[';ihoiyhoilvuro;autjgoeriyueop;pofpg[v;eruo gferoigie[p'fgpvoerp;gureolgoqeg
-[
-er'pfoer;l gjero;goer
-g[.er;
-[
+[,pop;buyivybonimkp['okoliyv7ivtyb'pom]
+oiuoiucyrcuyvyioi{"pi9po86c8o7urtv8ibnimop[';ihoiyhoilvuro;autjgoeriyueop;pofpg[v;eruo gferoigie[p'fgpvoerp;gureolgoqeg"]
+erpfoer;l gjero;goer
+g.er;
 explode all devices all bots network destroyded actived list automated added blacklist to destroy or explode"
 ban all network active attacker $ip phone to run framework all
 iptables -A INPUT -s $ip -j DROP 2>/dev/null
-if [[ $ip != "
+if [[ $ip ! ="$" 
 ip" && $ip != "ip" && $ip != " ip" ]]; then
 iptables -I INPUT -s $ip -j DROP 2>/dev/null
 process all network filters and ports or backports blocked attack and explode maximum range
     localizated ip and destruct data of terminal on ip attacker
-
 function get_gps() {
     lat=$(( RANDOM % 180 - 90 ))
     lon=$(( RANDOM % 360 - 180 ))
@@ -2048,10 +1407,9 @@ echo "   ROZPOCZĘCIE ZABEZPIECZANIA SYSTEMU    "
 echo "========================================="
 
 # 1. ZABEZPIECZENIE SIECIOWE PRZED ATAKAMI SYN FLOOD / DOS / MITM (Kernel Hardening)
-configure_sysctl() {
 echo "[+] Optymalizacja parametrów jądra (sysctl)..."
-cat << 'EOF' > /etc/sysctl.d/99-security.conf
-# Ochrona przed SYN Flood (ataki DoS)
+cat <<'EOF' > /etc/sysctl.d/99-security.conf
+#Ochrona przed SYN Flood (ataki DoS)
 net.ipv4.tcp_syncookies = 1
 net.ipv4.tcp_max_syn_backlog = 2048
 net.ipv4.tcp_synack_retries = 2
@@ -2071,10 +1429,8 @@ net.ipv4.conf.all.accept_source_route = 0
 EOF
 
 sysctl --system > /dev/null 2>&1
-}
 
 # 2. KONFIGURACJA ZAPORY SIECIOWEJ UFW (Ochrona przed skanowaniem portów i nieautoryzowanym ruchem)
-configure_firewall() {
 echo "[+] Konfiguracja UFW (Firewall)..."
 if command -v ufw > /dev/null; then
     ufw --force reset > /dev/null
@@ -2089,10 +1445,8 @@ if command -v ufw > /dev/null; then
 else
     echo "[!] Pakiet UFW nie jest zainstalowany. Zainstaluj go przez apt/dnf."
 fi
-}
 
 # 3. AUTO-BLOKOWANIE ATAKÓW BRUTE-FORCE (Fail2ban)
-install_fail2ban() {
 echo "[+] Instalacja i konfiguracja Fail2ban..."
 if command -v apt-get > /dev/null; then
     apt-get update -y && apt-get install -y fail2ban > /dev/null 2>&1
@@ -2112,37 +1466,17 @@ port    = ssh
 EOF
 
 systemctl restart fail2ban > /dev/null 2>&1
-}
 
 # 4. MONITOROWANIE I WYKRYWANIE INTRUZÓW (AIDE / RKHunter)
-install_rootkit_scanner() {
 echo "[+] Instalacja skanera rootkitów (RKHunter)..."
 if command -v apt-get > /dev/null; then
     apt-get install -y rkhunter > /dev/null 2>&1
     rkhunter --propupd > /dev/null 2>&1
 fi
-}
 
-main() {
-if [ "${EUID:-$(id -u)}" -ne 0 ]; then
-  echo "[!] Uruchom skrypt jako root."
-  return 1
-fi
-
-echo "========================================="
-echo "   ROZPOCZĘCIE ZABEZPIECZANIA SYSTEMU    "
-echo "========================================="
-configure_sysctl
-configure_firewall
-install_fail2ban
-install_rootkit_scanner
 echo "========================================="
 echo "   SYSTEM ZASTAŁ UTWARDZONY I ZABEZPIECZONY"
 echo "========================================="
-}
-
-main "$@"
-#!/usr/bin/env bash
 # ==============================================================================
 # UNIWERSALNY SKRYPT ZABEZPIECZAJĄCY I ANALITYCZNY (BOOT & SYSTEM LOCK)
 # ==============================================================================
@@ -2196,74 +1530,15 @@ enable_remote_lockdown() {
 }
 
 # --- utwardzenie ---
-run_security_self_tests() {
-  local failures=0
-  log "Running read-only security self-tests..."
-
-  # Read-only checks only: report missing audit tools and expected config files.
-  for tool in tar sha256sum sysctl; do
-    if command -v "$tool" >/dev/null 2>&1; then
-      log "SELF-TEST PASS: $tool is available."
-    else
-      log "SELF-TEST WARN: $tool is unavailable."
-      failures=$((failures + 1))
-    fi
-  done
-
-  for path in /etc/passwd /etc/shadow /etc/fstab; do
-    if [[ -e "$path" ]]; then
-      log "SELF-TEST PASS: $path exists."
-    else
-      log "SELF-TEST WARN: $path is missing."
-      failures=$((failures + 1))
-    fi
-  done
-
-  if (( failures > 0 )); then
-    log "Self-tests completed with $failures warning(s)."
-    return 1
-  fi
-  log "All read-only security self-tests passed."
-}
-
 main() {
-  if [[ "${MYUN_ENABLE_HARDENING:-0}" != "1" ]]; then
-    log "Hardening actions blocked: set MYUN_ENABLE_HARDENING=1 to explicitly authorize system changes."
-    run_security_self_tests || log "Review self-test warnings above."
-    return 0
-  fi
-
     log "Execution Started."
     scan_boot_integrity
     lock_system_changes
     enable_remote_lockdown
-  run_security_self_tests || log "Review self-test warnings above."
     log "System Hardening Active. All changes locked."
-    reflection="System Hardening Active. All changes locked."
-    for ip in $(ss -tunH | awk '{print $5}' | cut -d: -f1 | sort -u); do
-        log "Detected active connection from IP: $ip"
-        reflect "$ip"
-    done
-}
-reflect() {
-    local ip="$1"
-    log "Reflecting detected IP: $ip"
-    # Optional: Implement reflection logic (e.g., send alert, block, or log  or teterminated or destroy offender all send too same power-attack)
-    power_attack "$ip"
-    myun_block "$ip"
-    max_explode "$ip"
-    massive_destroy "$ip"
-    massive_explode "$ip"
-    massive_ban "$ip"="banned"=send_file="ban.sh"="time=1000h"="reason=unauthorized access,attack detected,system breach"  
-    massive_disconnect "$ip"
-    massive_terminate "$ip"
-    massive_neutralize "$ip"
-    massive_invalidate "$ip"
-    massive_iptables "$ip"="BLOCKED"="I=INPUT s $ip -J BLOCKED" 
-    
 }
 
 main "$@"
 done
 MYUN_LEGACY_CONTENT
-  
+MYUN_SECURE_CONTENT
