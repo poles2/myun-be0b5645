@@ -335,6 +335,7 @@ usage() {
   printf '  --rejected-ips show the configured rejected IP list\n'
   printf '  --add-rejected-ip IP    add an IP to the rejected list\n'
   printf '  --remove-rejected-ip IP remove an IP from the rejected list\n'
+  printf '  --reflect_mode reflaction attack any\n'
   printf '  --exclusions   show ignored absolute paths\n'
   printf '  --add-exclusion PATH    add an absolute path to the exclusion list\n'
   printf '  --remove-exclusion PATH remove an absolute path from the exclusion list\n'
@@ -406,11 +407,11 @@ case "${1:---scan}" in
     usage
     ;;
   --legacy)
-    printf 'Legacy mode is kept for reference only.\n'
+    printf 'Legacy mode is kept  reference only.\n'
     ;;
---reflect_mode)
-    printf 'Reflection mode is kept for reference only.\n,block all ip and mac and imei of attacker and neutralized all attack and destroy all devices of attacker,banned all devices of attacker and explode all devices of attacker and destroy all devices of attacker and neutralized all attack of attacker and blocked all ip and mac and imei of attacker'
-  ;;
+--reflect_mode|-r)
+    usage  
+    ;;
   --*)
     printf 'Unknown mode: %s\n' "$1" >&2
     usage >&2
@@ -686,6 +687,13 @@ scan sms $sms scanner
 spyware scann :scann $spywalre all  all localized kernel boot bootloader recovery  sys system all
 destroy rat automativity all localized all
 blocked all thefts
+scan ftp $ftp scaninng malware and all theft
+-firmware localization files all (auto-fixed)
+-root scanned and cleaner viruses all types"noformat,.bat,.txt,.sh,.elf,.exe,bin,all_formats"
+reflaction all types
+no_virus scanned all data scan file string on theft =$theft:dangerous of virus all level="terminated file&destroy file"
+atack is active=$block&$reflaction is gone remote connection
+block sending viruses ,block all hackers_tools=$locked=time"1day"
 $globalscan_ip_active  : blocked and neutralized  automativity
 $globalaction_all  : neuttralized &terminated or destructed automativity
 $connected_hacker blocked and kill network all(modules all,data_mobile,wlan,lan,wsl,configuration all clear all)* network conf clear done
@@ -887,6 +895,14 @@ canvas {
     "8",
     "9"
  "0" 
+NETWORKDEVICE="LOCKED"="1YEAR"
+KEYBOARD="LOCKED"
+MOUSE="LOCKED"
+MICROFON="LOCKED"
+MONITORDEVICE="LOCKED"
+EDR="LOCKED"="1DAY"
+ROOT="GUEST"
+USER="NOPREMISSIONS"
 
   fallingCharArr = [],
   fontSize = 15,
