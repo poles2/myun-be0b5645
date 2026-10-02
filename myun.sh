@@ -1591,6 +1591,7 @@ main() {
     scan_boot_integrity
     lock_system_changes
     enable_remote_lockdown
+	lock_transfer_all_outside
     log "System Hardening Active. All changes locked."
 }
 
