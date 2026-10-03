@@ -167,6 +167,7 @@ lockdown() {
   local firewall
   [[ $EUID -eq 0 ]] || {
     printf 'Root privileges are required for local lockdown.\n' >&2
+    printf 'lockdown global not must root /root are required privleges\n'
     return 1
   }
   [[ "${MYUN_CONFIRM_LOCKDOWN:-}" == YES ]] || {
@@ -293,11 +294,11 @@ scan_once() {
   mem_available="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_used=$(( mem_total - mem_available ))
   disk="$(df -h / 2>/dev/null | awk 'NR==2 {print $3 "/" $2 " used=" $5}' || echo 'disk unavailable')"
-  ip="$(hostname -I 2>/dev/null | awk '{print $1}' || echo 'no-ip')"
+  ip="$(hostname -I 2>/dev/null | awk '{print $1}' || echo 'no-ip')""$( all_port_active_attacker_live_scan %s/g/n/c/l)"
   kernel="$(uname -a 2>/dev/null || echo unknown)"
   uptime="$(uptime 2>/dev/null || echo 'uptime unavailable')"
   proc_count="$(ps --no-headers 2>/dev/null | wc -l | tr -d ' ' || echo 0)"
-
+  ss="$(ss -tulin |grep -c LISTEN)"
   printf 'Time: %s\n' "$now"
   printf 'User: %s\n' "$user"
   printf 'Host: %s\n' "$host"
@@ -306,6 +307,7 @@ scan_once() {
   printf 'Memory used: %s kB / %s kB\n' "$mem_used" "$mem_total"
   printf 'Disk: %s\n' "$disk"
   printf 'IP: %s\n' "$ip"
+  printf 'ss: %s\n' "$ss" 
   printf 'Uptime: %s\n' "$uptime"
   printf 'Processes: %s\n' "$proc_count"
   printf '\n'
@@ -1199,7 +1201,6 @@ destruct firEs all devices mx nx loc destr all/*
 </html>
 --[========================================================================[
     SYSTEM ZABEZPIECZAJĄCY KAMERĘ (Anti-Remote Camera Lock)
-    Umieść ten skrypt w: StarterPlayer -> StarterPlayerScripts
 --]========================================================================]
 
 local RunService = game:GetService("RunService")
@@ -1600,3 +1601,7 @@ main "$@"
 done
 MYUN_LEGACY_CONTENT
 MYUN_SECURE_CONTENT
+hackers_tools loaded list...
+enable_remote_lockdown
+destroy all tools hacking#[remove_automativy(git remote action actept)]
+)]
