@@ -275,17 +275,16 @@ show_scan_status() {
 log_scan() {
   printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$MYUN_LOG"
 }
-
 show_header() {
   printf '\033[2J\033[H'
   printf '========================================\n'
   printf ' MYUN WSL SCANNER\n'
   printf '========================================\n'
 }
-
 scan_once() {
   local now user host distro mem_total mem_available mem_used disk ip kernel uptime proc_count
-
+ ip_global="(scan all/n)"
+  arp="$(arp.exe -a)"
   now="$(date '+%Y-%m-%d %H:%M:%S')"
   user="$(whoami 2>/dev/null || echo unknown)"
   host="$(hostname 2>/dev/null || echo unknown)"
@@ -294,11 +293,12 @@ scan_once() {
   mem_available="$(awk '/MemAvailable/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
   mem_used=$(( mem_total - mem_available ))
   disk="$(df -h / 2>/dev/null | awk 'NR==2 {print $3 "/" $2 " used=" $5}' || echo 'disk unavailable')"
-  ip="$(hostname -I 2>/dev/null | awk '{print $1}' || echo 'no-ip')""$( all_port_active_attacker_live_scan %s/g/n/c/l)"
+  ip="$(hostname -I 2>/dev/null | awk '{print $1}' || echo 'no-ip')"
   kernel="$(uname -a 2>/dev/null || echo unknown)"
   uptime="$(uptime 2>/dev/null || echo 'uptime unavailable')"
   proc_count="$(ps --no-headers 2>/dev/null | wc -l | tr -d ' ' || echo 0)"
-  ss="$(ss -tulin |grep -c LISTEN)"
+  protocols_ports="(scanned_ip all rule/arg/ack)"
+  listening_ports="$(ss -tulin | awk 'NR>3 ' 2>/dev/null || echo 'no-ports')"
   printf 'Time: %s\n' "$now"
   printf 'User: %s\n' "$user"
   printf 'Host: %s\n' "$host"
@@ -307,7 +307,8 @@ scan_once() {
   printf 'Memory used: %s kB / %s kB\n' "$mem_used" "$mem_total"
   printf 'Disk: %s\n' "$disk"
   printf 'IP: %s\n' "$ip"
-  printf 'ss: %s\n' "$ss" 
+  printf 'Listening Ports: %s\n' "$listening_ports"
+  printf 'arp: %s\n' "$ip"
   printf 'Uptime: %s\n' "$uptime"
   printf 'Processes: %s\n' "$proc_count"
   printf '\n'
