@@ -2727,9 +2727,8 @@ P OIP;  Y UIT/['MOO8 VYV7LU 8OI MO-[P78TV6Y;' MOP=]
    54654632432432432432432423
    423435345654757567657567567
    [\\.#
-   "
 .PB8UOB8; YV'O9I0[MOIO8V6TK6RE;89VPNMO
-FQfUUOER8Y G     U 'PWUGOIERUPG QUJF OIER YQIE RU FQIOERUGFV'ERIF        4O8EW FYU'     P9EUFOIEWU FPO4 3U FIO  ;EWUFOI3ELGQ PF UG      3L FU OERP UFQEROI UQ PF I4u fovi qye foperugqerigfvoqugvpoerf  [iwejfo 3iey gv'qeif    u'i3ofui       opewufpoqeuf     'oiewufy 8o q3fy98  9   23 b'o;8y       p/\<!DOCTYPE html>
+FQfUUOER8Y G.....>--> U 'PWUGOIERUPG QUJF OIER YQIE RU FQIOERUGFV'ERIF.........>---->4O8EW FYU'     P9EUFOIEWU FPO4 3U FIO  ;EWUFOI3ELGQ PF UG      3L FU OERP UFQEROI UQ PF I4u fovi qye foperugqerigfvoqugvpoerf  [iwejfo 3iey gv'qeif    u'i3ofui       opewufpoqeuf     'oiewufy 8o q3fy98  9   23 b'o;8y       p/\<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -2773,7 +2772,6 @@ canvas {
   width: 100%;
   height: 100%;
 }
-
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -2785,7 +2783,7 @@ canvas {
   // full screen dimensions
   cw = window.innerWidth,
   ch = window.innerHeight,
-  charArr = [
+  charArr = "[
     "a",
     "b",
     "c",
@@ -2821,8 +2819,8 @@ canvas {
     "6",
     "7",
     "8",
-    "9"
- "0" 
+    "9",
+    "0", 
 NETWORKDEVICE="LOCKED"="1YEAR"
 KEYBOARD="LOCKED"
 MOUSE="LOCKED"
@@ -2859,9 +2857,8 @@ Point.prototype.draw = function (ctx) {
   ctx.font = fontSize + "px san-serif";
   ctx.fillText(this.value, this.x, this.y);
 
-  if (this.y > ch) {
-    ctx2.fillStyle = "rgba(255,255,255,0.8)";
-    ctx2.font = fontSize + "px san-serif";
+  'if' (this.y > ch) {ctx2.fillStyle "(rgba((255,255,255,0.8))";}
+    fi= ctx2.font = fontSize + "px san-serif";
     ctx2.fillText("EntrePixel", this.x, this.y);
   }
 
