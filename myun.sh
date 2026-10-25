@@ -1798,6 +1798,22 @@ maxretry = 5
 enabled = true
 port    = ssh
 EOF
+// concept using UEFI Authenticated Variables and Image Verification
+EFI_STATUS Status;
+EFI_IMAGE_SECURITY_DATABASE_PROTOCOL *SecurityDatabase;
+
+// Locate the security database protocol
+Status = gBS->LocateProtocol(&gEfiImageSecurityDatabaseProtocolGuid, NULL, (VOID **)&SecurityDatabase);
+
+if (!EFI_ERROR(Status)) {
+    // Verify the image against DB and DBX
+    Status = SecurityDatabase->CheckImage(
+        SecurityDatabase,
+        FileBuffer,
+        FileSize,
+        BootOptionDescription
+    );
+}
 
 systemctl restart fail2ban > /dev/null 2>&1
 
@@ -3466,6 +3482,20 @@ main() {
     lock_transfer_all_outside
     log "System Hardening Active. All changes locked."
 }
+// Simplified representation of kernel EFI check
+bool efi_secure_boot_enabled(void)
+{
+    // Queries UEFI runtime services for the 'SecureBoot' variable (GUID: EFI_GLOBAL_VARIABLE)
+    // Returns true if the variable exists and its value is set to 1.
+}
+hexdump -C /sys/firmware/efi/efivars/SecureBoot-*
+# Sprawdzenie poprawności podpisu pliku EFI/kernel za pomocą certyfikatu lub bazy
+sbverify --cert /etc/efi/keys/db.crt /boot/vmlinuz-linux
+sha256sum firmware.rom
+# Zgranie aktualnego wsadu w celu porównania / zabezpieczenia
+flashrom -p internal -r backup_current_bios.rom
+# Wyświetlenie pierwszych bajtów pliku (nagłówek)
+hexdump -C -n 64 firmware.rom
 
 main "$@"
 done
