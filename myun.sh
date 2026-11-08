@@ -1,4 +1,132 @@
 #!/usr/bin/env bash
+: <<'MYUN_DUPLICATED_GTK_FRONTEND'
+"""Optional GTK 3 front end for MYUN's local read-only audits."""
+]
+from __future__ import annotations
+
+import shutil
+import subprocess
+import threading
+from pathlib import Path
+
+try:
+    import gi
+except ImportError as error:
+    raise SystemExit(
+        "Missing PyGObject. Install python3-gi and gir1.2-gtk-3.0 in Linux/WSL."
+    ) from error
+
+gi.require_version("Gtk", "3.0")
+from gi.repository import GLib, Gtk
+
+
+ACTIONS = (
+    ("Skan Windows: sieć lokalna", "--windows-scan"),
+    ("Audyt zapory", "--firewall-audit"),
+    ("Skan Androida", "--android-scan"),
+    ("Skan macOS", "--mac-scan"),
+)
+
+
+class MyunWindow(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(title="MYUN | Audyty lokalne")
+        self.set_default_size(760, 540)
+        self.set_border_width(18)
+        self.script_path = Path(__file__).with_name("myun.sh")
+        self.bash_path = shutil.which("bash")
+        self.buttons: list[Gtk.Button] = []
+
+        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.add(layout)
+
+        heading = Gtk.Label()
+        heading.set_markup("<b>MYUN · audyty bezpieczeństwa</b>")
+        heading.set_xalign(0)
+        layout.pack_start(heading, False, False, 0)
+
+        description = Gtk.Label(
+            label="Kontrole lokalne w trybie tylko do odczytu. Wybierz skan:")
+        description.set_xalign(0)
+        layout.pack_start(description, False, False, 0)
+
+        actions = Gtk.Grid(column_spacing=10, row_spacing=10)
+        layout.pack_start(actions, False, False, 0)
+        for index, (label, command) in enumerate(ACTIONS):
+            button = Gtk.Button(label=label)
+            button.set_hexpand(True)
+            button.connect("clicked", self.start_scan, command, label)
+            actions.attach(button, index % 2, index // 2, 1, 1)
+            self.buttons.append(button)
+
+        self.status = Gtk.Label(label="Gotowy")
+        self.status.set_xalign(0)
+        layout.pack_start(self.status, False, False, 0)
+
+        self.output = Gtk.TextView()
+        self.output.set_editable(False)
+        self.output.set_cursor_visible(False)
+        self.output.set_monospace(True)
+        self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+        scroll.add(self.output)
+        layout.pack_start(scroll, True, True, 0)
+
+        self.connect("destroy", Gtk.main_quit)
+
+    def start_scan(self, _button: Gtk.Button, command: str, label: str) -> None:
+        if not self.bash_path or not self.script_path.is_file():
+            self.status.set_text("Brak Bash lub pliku myun.sh obok interfejsu.")
+            return
+
+        for button in self.buttons:
+            button.set_sensitive(False)
+        self.status.set_text(f"Uruchamiam: {label}…")
+        self.output.get_buffer().set_text("")
+        threading.Thread(
+            target=self.run_scan,
+            args=(command, label),
+            daemon=True,
+        ).start()
+
+    def run_scan(self, command: str, label: str) -> None:
+        try:
+            result = subprocess.run(
+                [self.bash_path, str(self.script_path), command],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                check=False,
+            )
+            output = result.stdout or "Brak wyników."
+            exit_code = result.returncode
+        except OSError as error:
+            output = f"Nie udało się uruchomić skanu: {error}"
+            exit_code = 1
+
+        GLib.idle_add(self.finish_scan, label, output, exit_code)
+
+    def finish_scan(self, label: str, output: str, exit_code: int) -> bool:
+        self.output.get_buffer().set_text(output)
+        result = "zakończony" if exit_code == 0 else f"zakończony kodem {exit_code}"
+        self.status.set_text(f"{label}: {result}")
+        for button in self.buttons:
+            button.set_sensitive(True)
+        return GLib.SOURCE_REMOVE
+sudo -n apt update -y && sudo -n apt install python3-gi gir1.2-gtk-3.0 -y
+
+def main() -> None:
+    window = MyunWindow()
+    window.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()
+MYUN_DUPLICATED_GTK_FRONTEND
+
+#!/usr/bin/env bash
 set -uo pipefail
 umask 077
 
@@ -896,6 +1024,11 @@ startup_audit() {
   local path details mode owner permissions systemd_units user_units
   local entries=0 review_items=0
   local -a system_dirs=(
+    /
+    /boot
+    /root
+    /sys
+    /dev
     /etc/cron.d
     /etc/cron.daily
     /etc/cron.hourly
@@ -904,6 +1037,7 @@ startup_audit() {
     /etc/systemd/system
     /usr/local/lib/systemd/system
     /etc/init.d
+    /mnt/?
   )
   local -a user_dirs=(
     "${HOME:-}/.config/systemd/user"
@@ -1005,6 +1139,158 @@ startup_audit() {
   log_scan "startup-audit entries=$entries review_items=$review_items"
 }
 
+android_scan() {
+  local model release security_patch selinux adb_enabled
+  if ! command -v getprop >/dev/null 2>&1; then
+    printf 'Android scan is available only when this script runs locally on Android/Termux.\n' >&2
+    return 2
+  fi
+
+  model="$(getprop ro.product.model 2>/dev/null || true)"
+  release="$(getprop ro.build.version.release 2>/dev/null || true)"
+  security_patch="$(getprop ro.build.version.security_patch 2>/dev/null || true)"
+  printf 'Android device security scan (local / read-only)\n'
+  printf 'Model: %s\n' "${model:-unavailable}"
+  printf 'Android version: %s\n' "${release:-unavailable}"
+  printf 'Security patch: %s\n' "${security_patch:-unavailable}"
+
+  printf '\n[SELinux]\n'
+  if command -v getenforce >/dev/null 2>&1; then
+    selinux="$(getenforce 2>/dev/null || true)"
+    case "$selinux" in
+      Enforcing) printf '[OK] SELinux is enforcing.\n' ;;
+      Permissive) printf '[REVIEW] SELinux is permissive.\n' ;;
+      *) printf '[INFO] SELinux state unavailable: %s\n' "${selinux:-unknown}" ;;
+    esac
+  else
+    printf '[INFO] getenforce is unavailable.\n'
+  fi
+
+  printf '\n[USB debugging]\n'
+  if command -v settings >/dev/null 2>&1; then
+    adb_enabled="$(settings get global adb_enabled 2>/dev/null || true)"
+    case "$adb_enabled" in
+      0) printf '[OK] USB debugging is disabled.\n' ;;
+      1) printf '[REVIEW] USB debugging is enabled; disable it when not needed.\n' ;;
+      *) printf '[INFO] USB debugging state unavailable.\n' ;;
+    esac
+  else
+    printf '[INFO] Android settings command is unavailable.\n'
+  fi
+
+  log_scan "android-scan model=${model:-unknown} release=${release:-unknown} security_patch=${security_patch:-unknown} selinux=${selinux:-unknown} adb=${adb_enabled:-unknown}"
+  printf '\nNo device settings or files were changed.\n'
+}
+
+mac_scan() {
+  local os_name firewall_tool firewall_state
+  os_name="$(uname -s 2>/dev/null || true)"
+  if [[ "$os_name" != Darwin ]]; then
+    printf 'macOS scan is available only when this script runs locally on macOS.\n' >&2
+    return 2
+  fi
+
+  printf 'macOS security scan (local / read-only)\n'
+  if command -v sw_vers >/dev/null 2>&1; then
+    printf '\n[System version]\n'
+    sw_vers
+  fi
+
+  printf '\n[FileVault]\n'
+  if command -v fdesetup >/dev/null 2>&1; then
+    fdesetup status 2>&1 || printf '[INFO] FileVault status could not be read.\n'
+  else
+    printf '[INFO] fdesetup is unavailable.\n'
+  fi
+
+  printf '\n[System Integrity Protection]\n'
+  if command -v csrutil >/dev/null 2>&1; then
+    csrutil status 2>&1 || printf '[INFO] SIP status could not be read in this environment.\n'
+  else
+    printf '[INFO] csrutil is unavailable.\n'
+  fi
+
+  printf '\n[Gatekeeper]\n'
+  if command -v spctl >/dev/null 2>&1; then
+    spctl --status 2>&1 || printf '[INFO] Gatekeeper status could not be read.\n'
+  else
+    printf '[INFO] spctl is unavailable.\n'
+  fi
+
+  printf '\n[Application firewall]\n'
+  firewall_tool='/usr/libexec/ApplicationFirewall/socketfilterfw'
+  if [[ -x "$firewall_tool" ]]; then
+    firewall_state="$($firewall_tool --getglobalstate 2>&1)" || true
+    printf '%s\n' "${firewall_state:-[INFO] Firewall status unavailable.}"
+  else
+    printf '[INFO] Application firewall status tool is unavailable.\n'
+  fi
+
+  log_scan 'macos-scan local read-only'
+  printf '\nNo system settings or files were changed.\n'
+}
+
+windows_network_scan() {
+  local powershell powershell_script scan_status powershell_root candidate
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell="$(command -v powershell.exe)"
+  elif [[ -x /mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe ]]; then
+    powershell=/mnt/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+  elif [[ -x /mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe ]]; then
+    powershell=/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe
+  elif [[ -x /c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe ]]; then
+    powershell=/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe
+  elif [[ -x /c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe ]]; then
+    powershell=/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe
+  elif command -v pwsh.exe >/dev/null 2>&1; then
+    powershell="$(command -v pwsh.exe)"
+  elif command -v pwsh >/dev/null 2>&1; then
+    powershell="$(command -v pwsh)"
+  elif command -v cygpath >/dev/null 2>&1 && [[ -n "${WINDIR:-}" ]]; then
+    powershell_root="$(cygpath -u "$WINDIR")"
+    candidate="$powershell_root/System32/WindowsPowerShell/v1.0/powershell.exe"
+    if [[ -x "$candidate" ]]; then
+      powershell="$candidate"
+    fi
+  else
+    printf 'Windows PowerShell was not found. Run this option from Windows or Git Bash.\n' >&2
+    return 127
+  fi
+
+  printf 'Windows local network scan (read-only; neighbor cache only)\n'
+  IFS= read -r -d '' powershell_script <<'POWERSHELL' || true
+$ErrorActionPreference = 'Stop'
+$configs = Get-NetIPConfiguration | Where-Object {
+    $_.NetAdapter.Status -eq 'Up' -and $_.IPv4DefaultGateway
+}
+if (-not $configs) {
+    Write-Output 'No active IPv4 gateway was found.'
+    exit 1
+}
+foreach ($config in $configs) {
+    $interfaceIndex = $config.InterfaceIndex
+    $gateway = ($config.IPv4DefaultGateway | Select-Object -First 1).NextHop
+    Write-Output "`n[Interface: $($config.InterfaceAlias), index $interfaceIndex]"
+    Write-Output "Gateway: $gateway"
+    Write-Output '[Known local neighbors]'
+    $neighbors = Get-NetNeighbor -InterfaceIndex $interfaceIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.State -in @('Reachable', 'Stale', 'Delay', 'Probe') } |
+        Sort-Object IPAddress
+    if ($neighbors) {
+        $neighbors | Format-Table IPAddress, LinkLayerAddress, State -AutoSize | Out-String | Write-Output
+    } else {
+        Write-Output 'No IPv4 neighbors are currently present in the Windows neighbor cache.'
+    }
+}
+POWERSHELL
+  "$powershell" -NoProfile -NonInteractive -Command "$powershell_script"
+  scan_status=$?
+  if (( scan_status == 0 )); then
+    log_scan 'windows-network-scan read-only neighbor-cache'
+  fi
+  return "$scan_status"
+}
+
 firewall_audit() {
   local firewall_output
   local firewall_found=0
@@ -1062,8 +1348,8 @@ firewall_audit() {
 
 ip_is_safe() {
   case "$1" in
-    127.*|10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[0-1].*|169.254.*|::1|fc*|fd*|fe80:*) return 0 ;;
-    *) return 1 ;;
+    127.*|10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[0-1].*|169.254.*|::1|fc*|fd*|fe80:*.*.*.*) return 0 ;;*) 
+return 1 ;;
   esac
 }
 
@@ -1082,7 +1368,7 @@ show_rejected_ips() {
 
 add_rejected_ip() {
   local ip="$1"
-  mkdir -p "$(dirname "$MYUN_REJECTED_IPS_FILE")"
+  mkdir -p "$(dirname "$rejected_ips")"
   touch "$MYUN_REJECTED_IPS_FILE"
   grep -Fqx -- "$ip" "$MYUN_REJECTED_IPS_FILE" 2>/dev/null || printf '%s\n' "$ip" >> "$MYUN_REJECTED_IPS_FILE"
   printf 'Added rejected IP: %s\n' "$ip"
@@ -1105,7 +1391,7 @@ block_rejected_ips() {
     return 1
   }
   [[ -f "$MYUN_REJECTED_IPS_FILE" ]] || {
-    printf 'No rejected IP list found: %s\n' "$MYUN_REJECTED_IPS_FILE"
+    printf 'No rejected IP list found: %s\n' "$rejected_ips"
     return 0
   }
   while IFS= read -r ip || [[ -n "$ip" ]]; do
@@ -1488,7 +1774,7 @@ show_logs() {
 }
 
 interactive_menu() {
-  local choice confirm root device selected=0 total=15 item idx
+  local choice confirm root device selected=0 total=17 item idx
   local cyan='' green='' yellow='' red='' white='' reset=''
   local -a labels=(
     'Skan systemu (jednorazowy)'
@@ -1506,6 +1792,8 @@ interactive_menu() {
     'Awaryjnie zablokuj przychodzące'
     'Usuń awaryjną izolację MYUN'
     'Pokaż ostatnie logi'
+    'Skan bezpieczeństwa Androida'
+    'Skan bezpieczeństwa macOS'
   )
   local -a details=(
     'Przeprowadza szybki, jednorazowy przegląd stanu systemu.'
@@ -1523,6 +1811,8 @@ interactive_menu() {
     'Zabezpiecza lokalny system przed nowymi połączeniami przychodzącymi.'
     'Usuwa tylko reguły izolacji utworzone przez MYUN.'
     'Wyświetla najświeższe wpisy z logu bezpieczeństwa.'
+    'Odczytuje wersję, poprawkę, SELinux i stan debugowania USB.'
+    'Sprawdza lokalnie FileVault, SIP, Gatekeeper i zaporę macOS.'
   )
 
   if [[ ! -t 0 || ! -t 1 ]]; then
@@ -1614,7 +1904,7 @@ interactive_menu() {
             if (( selected >= 0 && selected < total )); then
               choice=$((selected + 1))
             else
-              printf '%bNieznana opcja. Wybierz numer od 1 do 15.%b\n' "$yellow" "$reset"
+              printf '%bNieznana opcja. Wybierz numer od 1 do 17.%b\n' "$yellow" "$reset"
               sleep 1
               continue
             fi
@@ -1685,6 +1975,12 @@ interactive_menu() {
       15)
         show_logs
         ;;
+      16)
+        android_scan
+        ;;
+      17)
+        mac_scan
+        ;;
       0)
         return 0
         ;;
@@ -1695,11 +1991,29 @@ interactive_menu() {
   done
 }
 
+gtk_gui() {
+  local python_command script_dir
+  if command -v python3 >/dev/null 2>&1; then
+    python_command="$(command -v python3)"
+  elif command -v python >/dev/null 2>&1; then
+    python_command="$(command -v python)"
+  else
+    printf 'Python is required to launch the GTK interface.\n' >&2
+    return 127
+  fi
+  script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+  exec "$python_command" "$script_dir/myun-gtk.py"
+}
+
 usage() {
-  printf 'Usage: %s [--menu | --tui | --scan | --scan-once | --device | --vuln-scan [ROOT] | --disk-scan /dev/PARTITION | --disk-repair /dev/PARTITION | --repair-guide | --system-audit | --security-check | --integrity-audit | --intrusion-check | --startup-audit | --firewall-audit | --emergency-lockdown | --remove-emergency-lockdown | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [--menu | --tui | --gtk | --scan | --scan-once | --windows-scan | --android-scan | --mac-scan | --device | --vuln-scan [ROOT] | --disk-scan /dev/PARTITION | --disk-repair /dev/PARTITION | --repair-guide | --system-audit | --security-check | --integrity-audit | --intrusion-check | --startup-audit | --firewall-audit | --emergency-lockdown | --remove-emergency-lockdown | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
   printf '  --menu, --tui  open the colored interactive security menu (default when run without args)\n'
+  printf '  --gtk          open the optional GTK 3 button interface (requires Python GTK bindings and a graphical session)\n'
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
+  printf '  --windows-scan read-only Windows gateway and neighbor-cache inventory (PowerShell)\n'
+  printf '  --android-scan read-only local Android version, patch, SELinux and USB debugging check\n'
+  printf '  --mac-scan     read-only local macOS version, FileVault, SIP, Gatekeeper and firewall check\n'
   printf '  --device       detect phone/Android or PC platform\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --security-check read-only audit of sensitive files, SSH, firewall, and package updates\n'
@@ -1734,6 +2048,9 @@ case "${1:---tui}" in
   --menu|--tui)
     interactive_menu
     ;;
+  --gtk)
+    gtk_gui
+    ;;
   --scan)
     while true; do
       show_live_dashboard
@@ -1742,6 +2059,15 @@ case "${1:---tui}" in
     ;;
   --scan-once)
     show_live_dashboard
+    ;;
+  --windows-scan)
+    windows_network_scan
+    ;;
+  --android-scan)
+    android_scan
+    ;;
+  --mac-scan)
+    mac_scan
     ;;
   --device)
     detect_device_type
@@ -1840,17 +2166,16 @@ esac
 
 command_status=$?
 exit "$command_status"
-: <<'MYUN_LEGACY_CONTENT'
 
-# Zachowany stary, nieaktywny fragment — wyłączony, ponieważ nie jest poprawną składnią Bash.
-# repair="scan_repair"=automated repair= /root /bootloader /efi /boot
-# reflect="scan_reflect"=automated reflect= /root /bootloader /efi /boot
-# automated reflect= /root /bootloader /efi /boot
-# scan_boot_integrity
-# scan_bootloader
-# san_efi
-# scan all changes
-# automated repair= /root /bootloader /efi /boot
+: <<'MYUN_LEGACY_CONTENT'
+ repair="scan_repair"=automated repair= /root /bootloader /efi /boot
+ reflect="scan_reflect"=automated reflect= /root /bootloader /efi /boot
+ automated reflect= /root /bootloader /efi /boot
+ scan_boot_integrity
+ scan_bootloader
+ san_efi
+ scan all changes
+ automated repair= /root /bootloader /efi /boot
 
 # Skrypt weryfikacji spójności oprogramowania
 scan_boot_integrity
@@ -2890,12 +3215,15 @@ fi
 cat << 'EOF' > /etc/fail2ban/jail.local
 [DEFAULT]
 bantime  = 1h
+nextban  = 1day0
+replyattack = 20days
+nextreply  = 2 years 
 findtime = 10m
 maxretry = 5
 
 [sshd]
 enabled = true
-port    = ssh
+port    = ssh,tcp,udp,ftp,wlan,lan,bluetooth,all ports 
 EOF
 
 systemctl restart fail2ban > /dev/null 2>&1
@@ -2969,9 +3297,25 @@ main() {
     scan_boot_integrity
     lock_system_changes
     enable_remote_lockdown
-    log "System Hardening Active. All changes locked."
-}
+    log "System Hardening Active. All changes locked.
+    sudo -n apt install p0f && p0f "
 
+}
+attacked no stoping =banned
+add_ipban(){
+	CHECKOS
+	if [[ -d "/usr/share/ipban/" ]] && lsmod | grep -q "x_tables\|xt_geoip" ; then
+		iptables_rules
+	else
+		sys_updt
+		install_ipban
+	fi
+	iptables_save
+	iptables_print
+	_success "Rules Added!"
+if [[ -n ${ADD} ]]; then add_ipban; fi
+
+##bannedhacker:you hackeded it ##
 main "$@"
 done
 MYUN_LEGACY_CONTENT
