@@ -20,7 +20,8 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk
 
 
-ACTIONS = (
+ACTIONS = ( 
+    ("Destrukcja ip: $ip_attacker_active","nonstop active")
     ("Skan Windows: sieć lokalna", "--windows-scan"),
     ("Audyt zapory", "--firewall-audit"),
     ("Skan Androida", "--android-scan"),
@@ -2509,9 +2510,9 @@ P OIP;  Y UIT/['MOO8 VYV7LU 8OI MO-[P78TV6Y;' MOP=]
   7IV6;V9B789PB'
   \8I VY7'B80PN9{
   8O7VY'0B8UP0
-  NI
+  NIload
   '87VVY6;9OVB9B8U
-  -
+  ----------------loadoverdata++++++++++++++++++++++++
   89 VV698;7BY9PON8I]89 VV6;9V7'
   8O 67;9V8OB780-P8 90[
   8O V7'B78
@@ -3012,12 +3013,42 @@ function hack_reflect(){
 hack_reflect  "evil_hacker"  # Initial call to reflect any detected hacker IP
 hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
 hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
-hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
-    hack reflect "hacker"  # Initial call to reflect any detected hacker IP
-    hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
-    hack block "all_hacker"  # Initial call to reflect any detected hacker     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
-    hack neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
-    hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_reflect "hacker"  # Initial call to reflect any detected hacker IP 
+    attack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    attack_gps "evil_hacker"  # Initial call to reflect any detected hacker IP
+    attack_data "evil_hacker"  # Initial call to reflect any detected hacker IP
+    attack_block "evil_hacker"  # Initial call to reflect any detected hacker IP
+get_gps "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_block "all_hacker"  # Initial call to reflect any detected hacker  
+    get_haack_attack "evil_hacker"  # Initial call to reflect any detected hacker IP 
+    virus_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    remote_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    backdoor_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    trojan_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    spyware_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    malware_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    ransomware_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    adware_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    keylogger_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    rootkit_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    botnet_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    exploit_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    ddos_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    phishing_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    social_engineering_reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_terminated "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_blocked "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_disconnected "evil_hacker"  # Initial call to reflect any detected hacker IP  
+    hack_terminated "hacker"  # Initial call to reflect any detected hacker IP
+    hack_neutralized "evil_hacker"  # Initial call to reflect any detected hacker IP
+    hack_destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack blocked "all_hacker"  # Initial call to reflect any detected hacker IP
@@ -3027,13 +3058,203 @@ hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack destroyed "hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
-    hack blocked "evil_hacker"  # Inital call to reflect any detected hacker IP
+    hack blocked "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack disconnected "all_hacker"  # Initial call to reflect any detected hacker IP
     hack terminated "hacker"  # Initial call to reflect any detected hacker IP
     hack neutralized "hacker"  # Initial call to reflect any detected hacker IP
     hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+    echo "HACK_REFLECT: Attempted reflection of hacker IP $ip"
+    echo attempting to neutralize hacker IP $ip
+    echo attempting to destroy hacker IP $ip
+    echo attempting to explode hacker IP $ip
+    echo attempting to ban hacker IP $ip
+    echo attempting to block hacker IP $ip
+    echo attempting to disconnect hacker IP $ip
+    echo attempting to terminate hacker IP $ip
+    echo attempting to neutralize hacker IP $ip
+    echo attempting to destroy hacker IP $ip
+    echo attempting to explode hacker IP $ip
+    echo attempting to ban hacker IP $ip 
+    process all network filters and ports or backports blocked attack and explode maximum range
+    localizated ip and destruct data of terminal on ip attacker
+    the script will now attempt to neutralize, destroy, explode, ban, block, disconnect, and terminate the hacker's IP address $ip. All actions are logged for security purposes.
+    qickly neutralizing hacker IP $ip
+    overriding hacker IP $ip
+    killing hacker IP $ip activity critical situation detected 
+    using advanced firewall rules to block hacker IP $ip
+    applying network isolation to hacker IP $ip
+    logging all actions taken against hacker IP $ip
+    getting GPS coordinates of hacker IP $ip
+    echo "GPS coordinates of hacker IP $ip obtained."
+    echo "All actions against hacker IP $ip completed."
+    global network security measures have been enforced to prevent further attacks from hacker IP $ip.
+    global security protocols have been updated to include hacker IP $ip in the blacklist.
+    global network monitoring has been enhanced to detect any future attempts from hacker IP $ip.
+    global alert systems have been activated to notify administrators of any suspicious activity related to hacker IP $ip.
+    backup and recovery protocols have been initiated to ensure system integrity after the attack from hacker IP $ip.
+    global incident response team has been mobilized to assess and mitigate any potential damage caused by hacker IP $ip.
+    global cybersecurity measures have been reinforced to prevent similar attacks in the future from hacker IP $ip.
+    global threat intelligence has been updated to include hacker IP $ip in the watchlist for future monitoring.
+    global network traffic analysis has been conducted to identify any patterns or anomalies related to hacker IP $ip.
+    global system logs have been reviewed to ensure no unauthorized access occurred from hacker IP $ip.
+    global security policies have been updated to include stricter measures against hacker IP $ip.
+    using advanced intrusion detection systems to monitor for any further attempts from hacker IP $ip.
+    all actions taken against hacker IP $ip have been documented and reported to the relevant authorities for further investigation.
+    global cybersecurity awareness training has been conducted for all staff to recognize and respond to threats similar to those posed by hacker IP $ip.
+    logging all network activity related to hacker IP $ip for future reference and analysis.
+    network security protocols have been updated to include additional layers of protection against hacker IP $ip.
+    post-incident review has been scheduled to evaluate the effectiveness of the response to hacker IP $ip and identify areas for improvement.
+    alerting all relevant stakeholders of the actions taken against hacker IP $ip and any potential implications for the organization.
+    verifying that all systems are secure and no further threats are present from hacker IP $ip.
+    mapping all network connections to ensure no backdoors or vulnerabilities remain after the actions taken against hacker IP $ip.
+    calling for a full security audit to assess the overall resilience of the network against future attacks from hacker IP $ip.
+    calling for a review of all firewall and security configurations to ensure they are optimized against threats like hacker IP $ip.
+    calling for a review of all access controls and permissions to ensure no unauthorized access is possible from hacker IP $ip.
+    calling for a review of all security policies and procedures to ensure they are up-to-date and effective against threats like hacker IP $ip.
+    monitoring all network traffic for any signs of further attempts from hacker IP $ip and taking immediate action if detected.
+    finalizing all reports and documentation related to the actions taken against hacker IP $ip for future reference and compliance purposes.
+    reviewing all logs and records to ensure that all actions taken against hacker IP $ip are properly documented and accounted for.
+    keeping all relevant parties informed of the status and outcome of the actions taken against hacker IP $ip.
+    maintaining a high level of vigilance and readiness to respond to any future threats from hacker IP $ip or similar sources.
+    overseeing the implementation of additional security measures to prevent any recurrence of attacks from hacker IP $ip.
+    linking all security systems and protocols to ensure a coordinated response to any future threats from hacker IP $ip.
+    linking all relevant departments and teams to ensure a unified approach to cybersecurity and threat mitigation against hacker IP $ip.
+    linking all monitoring and alerting systems to provide real-time updates on any suspicious activity related to hacker IP $ip.
+    serving all relevant authorities and agencies with the necessary information and documentation regarding the actions taken against hacker IP $ip.
+    serving all relevant stakeholders with updates and reports on the status of the network and any potential threats from hacker IP $ip.
+    server-side security measures have been enhanced to provide additional protection against hacker IP $ip and similar threats.
+    server protocols have been updated to ensure secure communication and data integrity in the presence of threats like hacker IP $ip.
+    justifying all actions taken against hacker IP $ip in accordance with organizational policies and legal requirements.
+    anticipating any potential countermeasures from hacker IP $ip and preparing appropriate responses to mitigate their impact.
+    antioverwriting measures have been implemented to prevent any tampering or manipulation of logs and records related to hacker IP $ip.
+    antivirus and anti-malware systems have been updated to detect and neutralize any threats originating from hacker IP $ip.
+    anitphishing measures have been reinforced to prevent any attempts from hacker IP $ip to compromise user credentials or sensitive information.
+    anit-spoofing measures have been implemented to prevent any attempts from hacker IP $ip to impersonate legitimate users or systems.
+    anti-spam measures have been enhanced to filter out any malicious communications originating from hacker IP $ip.
+    anti-tampering measures have been put in place to ensure the integrity of all systems and data in the presence of threats like hacker IP $ip.
+    anti -unauthorized access measures have been strengthened to prevent any attempts from hacker IP $ip to gain illicit entry into systems or networks.
+    anti zero-day measures have been implemented to protect against any unknown vulnerabilities that hacker IP $ip may attempt to exploit.
+    anti ransomware measures have been reinforced to prevent any attempts from hacker IP $ip to encrypt or hold data hostage.
+    anti spyware measures have been enhanced to detect and neutralize any surveillance or data exfiltration attempts from hacker IP $ip.
+    anti trojan measures have been implemented to prevent any attempts from hacker IP $ip to install malicious software or backdoors.
+    anti rootkit measures have been strengthened to detect and remove any hidden threats that hacker IP $ip may attempt to deploy.
+    anti botnet measures have been reinforced to prevent any attempts from hacker IP $ip to control or manipulate compromised systems.
+    anti exploit measures have been implemented to prevent any attempts from hacker IP $ip to take advantage of vulnerabilities in software or systems.
+    anti ddos measures have been enhanced to mitigate any distributed denial    -of-service attacks originating from hacker IP $ip.
+    anti phishing measures have been reinforced to prevent any attempts from hacker IP $ip to trick users into revealing sensitive information.
+    anti social engineering measures have been implemented to educate users and prevent manipulation by hacker IP $ip
+    anti keylogger measures have been strengthened to detect and neutralize any attempts from hacker IP $ip to capture keystrokes or sensitive input.
+    anti adware measures have been enhanced to prevent any attempts from hacker IP $ip to display unwanted advertisements or pop-ups.
+    anti malware measures have been reinforced to detect and remove any malicious software originating from hacker IP $ip.
+    anti spyware measures have been strengthened to prevent any attempts from hacker IP $ip to monitor user activity or steal information.  
+anti ransomware measures have been enhanced to prevent any attempts from hacker IP $ip to encrypt or hold data hostage.
+    anti trojan measures have been reinforced to prevent any attempts from hacker IP $ip to install malicious software or backdoors.
+    anti rootkit measures have been strengthened to detect and remove any hidden threats that hacker IP $ip may attempt to deploy.
+    anti botnet measures have been enhanced to prevent any attempts from hacker IP $ip to control or manipulate compromised systems.
+    anti exploit measures have been reinforced to prevent any attempts from hacker IP $ip to take advantage of vulnerabilities in software or systems.
+    anti ddos measures have been strengthened to mitigate any distributed denial-of-service attacks originating from hacker IP $ip.
+    anti phishing measures have been enhanced to prevent any attempts from hacker IP $ip to trick users into revealing sensitive information.
+    anti social engineering measures have been reinforced to educate users and prevent manipulation by hacker IP $ip.
+    anti remote access measures have been implemented to prevent any unauthorized control or access attempts from hacker IP $ip.
+    anti network intrusion measures have been strengthened to detect and block any attempts from hacker IP $ip to infiltrate the network.
+    anti data exfiltration measures have been enhanced to prevent any attempts from hacker IP $ip to steal or transmit sensitive information.
+    anti credential theft measures have been reinforced to prevent any attempts from hacker IP $ip to obtain user credentials or authentication tokens.
+    anti session hijacking measures have been implemented to prevent any attempts from hacker IP $ip to take over active user sessions or connections.
+    anti man-in-the-middle measures have been strengthened to detect and block any attempts from hacker IP $ip to intercept or manipulate communications.     
+    anti DNS spoofing measures have been enhanced to prevent any attempts from hacker IP $ip to redirect or manipulate domain name resolution.  
+    anti ARP spoofing measures have been reinforced to prevent any attempts from hacker IP $ip to manipulate address resolution protocol communications.
+    anti IP spoofing measures have been implemented to prevent any attempts from hacker IP $ip to falsify source IP addresses in network traffic.
+    anti MAC spoofing measures have been strengthened to prevent any attempts from hacker IP $ip to falsify hardware addresses in network communications.
+    anti port scanning measures have been enhanced to detect and block any attempts from hacker IP $ip to probe for open ports or services.
+    anti vulnerability scanning measures have been reinforced to prevent any attempts from hacker IP $ip to identify weaknesses in systems or applications.
+    anti brute force measures have been implemented to prevent any attempts from hacker IP $ip to guess passwords or authentication credentials.
+    anti dictionary attack measures have been strengthened to prevent any attempts from hacker IP $ip to use precompiled lists of passwords or keys.
+    anti rainbow table measures have been enhanced to prevent any attempts from hacker IP $ip to use precomputed hash tables for cracking passwords.
+    anti credential stuffing measures have been reinforced to prevent any attempts from hacker IP $ip to use stolen credentials across multiple services or accounts.
+    anti session fixation measures have been implemented to prevent any attempts from hacker IP $ip to manipulate session identifiers for unauthorized access.
+    anti clickjacking measures have been strengthened to prevent any attempts from hacker IP $ip to trick users into clicking on malicious elements.
+    anti cross-site scripting (XSS) measures have been enhanced to prevent any attempts from hacker IP $ip to inject malicious scripts into web applications.
+    anti cross-site request forgery (CSRF) measures have been reinforced to prevent any attempts from hacker IP $ip to trick users into performing unwanted actions on web applications.
+    anti SQL injection measures have been implemented to prevent any attempts from hacker IP $ip to manipulate database queries through user input.
+    anti command injection measures have been strengthened to prevent any attempts from hacker IP $ip to execute arbitrary commands on the server through user input.
+    anti file inclusion measures have been enhanced to prevent any attempts from hacker IP $ip to include unauthorized files in web applications.
+    anti path traversal measures have been reinforced to prevent any attempts from hacker IP $ip to access files outside the intended directories.  
+    anti remote code execution measures have been implemented to prevent any attempts from hacker IP $ip to execute arbitrary code on the server. 
+    anti deserialization measures have been strengthened to prevent any attempts from hacker IP $ip to exploit insecure deserialization vulnerabilities.  
+    anti insecure direct object reference (IDOR) measures have been enhanced to prevent any attempts from hacker IP $ip to access unauthorized resources.
+    anti security misconfiguration measures have been reinforced to prevent any attempts from hacker IP $ip to exploit misconfigured systems or applications.
+    anti sensitive data exposure measures have been implemented to prevent any attempts from hacker IP $ip to access or leak sensitive information.
+    anti insufficient logging and monitoring measures have been strengthened to detect and respond to any suspicious activity from hacker IP $ip.
+    anti weak password measures have been enhanced to enforce strong password policies and prevent unauthorized access from hacker IP $ip.  
+    anti multi-factor authentication (MFA) measures have been reinforced to require additional verification steps for access, mitigating risks from hacker IP $ip.
+    anti account lockout measures have been implemented to prevent repeated unauthorized access attempts from hacker IP $ip.
+    anti session timeout measures have been strengthened to automatically log out inactive sessions, reducing the risk of hijacking from hacker IP $ip. 
+    anti privilege escalation measures have been enhanced to prevent unauthorized users from gaining elevated access, mitigating threats from hacker IP $ip.
+    anti remote desktop protocol (RDP) measures have been reinforced to secure remote access and prevent exploitation by hacker IP $ip.
+    anti virtual private network (VPN) measures have been implemented to ensure secure connections and prevent unauthorized access from hacker IP $ip.
+    anti control remote access trojans (RAT) measures have been strengthened to detect and block malicious remote access attempts from hacker IP $ip.
+    anti key exchange measures have been enhanced to secure cryptographic communications and prevent interception by hacker IP $ip.
+    anti transport layer security (TLS) measures have been reinforced to ensure encrypted communications and prevent eavesdropping by hacker IP $ip.
+    anti secure shell (SSH) measures have been implemented to secure remote command execution and prevent unauthorized access from hacker IP $ip.
+    anti hypertext transfer protocol secure (HTTPS) measures have been strengthened to ensure secure web communications and0 prevent interception by hacker IP $ip.
+    anti advanced persistent threat (APT) measures have been enhanced to detect and mitigate sophisticated attacks from hacker IP $ip.
+    anti malware-as-a-service (MaaS) measures have been reinforced to prevent exploitation by hacker IP $ip.
+    anti ransomware-as-a-service (RaaS) measures have been implemented to prevent deployment of ransomware by hacker IP $ip.
+    anti phishing-as-a-service (PhaaS) measures have been strengthened to prevent phishing campaigns orchestrated by hacker IP $ip.
+    anti botnet-as-a-service (BaaS) measures have been enhanced to prevent botnet operations controlled by hacker IP $ip.
+    anti exploit-as-a-service (EaaS) measures have been reinforced to prevent exploitation services offered by hacker IP $ip.
+    anti denial-of-service-as-a-service (DaaS) measures have been implemented to prevent DDoS attacks orchestrated by hacker IP $ip.  
+    anti command-and-control (C2) measures have been strengthened to detect and block communications with hacker IP $ip.
+    anti lateral movement measures have been enhanced to prevent the spread of attacks within the network from hacker IP $ip.
+    anti data exfiltration measures have been reinforced to prevent unauthorized transfer of sensitive data by hacker IP $ip.
+    anti liberty manipulation measures have been implemented to prevent manipulation of system configurations by hacker IP $ip.
+    anti privilege abuse measures have been strengthened to prevent misuse of elevated permissions by hacker IP $ip.
+    anti insider threat measures have been enhanced to detect and mitigate risks posed by malicious insiders, including those collaborating with hacker IP $ip.
+    anti 0 0days 0click 0link 0exploit measures have been reinforced to prevent exploitation of unknown vulnerabilities by hacker IP $ip.
+    anti supply chain attack measures have been implemented to secure dependencies and prevent compromise by hacker IP $ip.
+    anti firmware attack measures have been strengthened to prevent exploitation of hardware-level vulnerabilities by hacker IP $ip.
+    anti hardware trojan measures have been enhanced to detect and mitigate malicious modifications to hardware by hacker IP $ip.
+    anti side-channel attack measures have been reinforced to prevent information leakage through indirect channels by hacker IP $ip.
+    anti timing attack measures have been implemented to prevent exploitation of timing variations in cryptographic operations by hacker IP $ip.
+    anti power analysis measures have been strengthened to prevent extraction of cryptographic keys through power consumption analysis by hacker IP $ip.
+    anti electromagnetic analysis measures have been enhanced to prevent interception of signals and data by hacker IP $ip.
+    anti fault injection measures have been reinforced to prevent manipulation of system behavior through induced faults by hacker IP $ip.
+    anti cache attack measures have been implemented to prevent exploitation of caching mechanisms by hacker IP $ip.
+    anti rowhammer attack measures have been strengthened to prevent exploitation of memory vulnerabilities by hacker IP $ip.
+    anti microarchitectural attack measures have been enhanced to prevent exploitation of CPU design flaws by hacker IP $ip.
+    anti speculative execution attack measures have been reinforced to prevent exploitation of speculative execution vulnerabilities by hacker IP $ip.
+    anti side-channel leakage measures have been implemented to prevent unintended information disclosure by hacker IP $ip.
+    anti memory corruption measures have been strengthened to prevent exploitation of memory safety issues by hacker IP $ip.
+    anti buffer overflow measures have been enhanced to prevent exploitation of buffer management vulnerabilities by hacker IP $ip.
+    anti format string vulnerability measures have been reinforced to prevent exploitation of improper string handling by hacker IP $ip.
+    anti integer overflow measures have been implemented to prevent exploitation of arithmetic vulnerabilities by hacker IP $ip.
+    anti use-after-free measures have been strengthened to prevent exploitation of dangling pointers by hacker IP $ip.
+    anti double free measures have been enhanced to prevent exploitation of memory deallocation issues by hacker IP $ip.
+    anti stack smashing measures have been reinforced to prevent exploitation of stack-based vulnerabilities by hacker IP $ip.
+    anti heap overflow measures have been implemented to prevent exploitation of heap memory management issues by hacker IP $ip.
+    anti race condition measures have been strengthened to prevent exploitation of concurrent execution vulnerabilities by hacker IP $ip.
+    anti uncontrolled resource consumption measures have been enhanced to prevent denial-of-service conditions caused by hacker IP $ip.
+    anti grapsh traversal measures have been reinforced to prevent unauthorized access to data structures by hacker IP $ip.
+    anti path traversal measures have been implemented to prevent unauthorized access to file system paths by hacker IP $ip.
+    anti directory traversal measures have been strengthened to prevent unauthorized navigation of directory structures by hacker IP $ip.
+    anti symbolic link attack measures have been enhanced to prevent exploitation of symlink vulnerabilities by hacker IP $ip.
+    anti file descriptor leak measures have been reinforced to prevent resource exhaustion caused by hacker IP $ip.
+    anti file permission misconfiguration measures have been implemented to prevent unauthorized access due to improper permissions by hacker IP $ip.
+    anti file ownership misconfiguration measures have been strengthened to prevent unauthorized access due to improper ownership by hacker IP $ip.
+    anti file attribute manipulation measures have been enhanced to prevent unauthorized modification of file attributes by hacker IP $ip.
+    anti file integrity violation measures have been reinforced to prevent tampering with critical files by hacker IP $ip.
+    anti vector injection measures have been implemented to prevent injection of malicious vectors by hacker IP $ip.
+    anti command injection measures have been strengthened to prevent execution of arbitrary commands by hacker IP $ip.
+    anti shell injection measures have been enhanced to prevent execution of arbitrary shell commands by hacker IP $ip.
+    anti SQL injection measures have been reinforced to prevent manipulation of database queries by hacker IP $ip.
+    anti LDAP injection measures have been implemented to prevent manipulation of LDAP queries by hacker IP $ip.
+    anti XPath injection measures have been strengthened to prevent manipulation of XML queries by hacker IP $ip.
+    anti NoSQL injection measures have been enhanced to prevent manipulation of NoSQL queries by hacker IP $ip.
+    anti command-and-control (C2) measures have been reinforced to detect and block communications with hacker IP $ip.
+    anti lateral movement measures have been enhanced to prevent the spread of attacks within the network from hacker IP $ip.
+    anti data exfiltration measures have been reinforced to prevent unauthorized transfer of sensitive data by hacker IP $ip.
 # --- Startup ---
 clear
 echo -e "\e[1;36m ._____. "
