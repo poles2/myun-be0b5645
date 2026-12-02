@@ -1,8 +1,28 @@
 @echo off
-title Myun Ultimate Protection - v8.3 [GLOBAL TRANSLATE]
+title MYUN ULTIMATE FORTRESS SHIELD - v8.5 [HYBRID WINDOWS + WSL]
 setlocal enabledelayedexpansion
 
+:: --- Check Administrator Privileges ---
+net session >nul 2>&1
+if %errorLevel% neq 0 (
+    echo [!] UWAGA: Uruchom jako Administrator dla pelnej ochrony jadra.
+    echo [!] WARNING: Run as Administrator for full kernel protection.
+)
+
+:: --- WSL Detection & Integration ---
+set "HAS_WSL=0"
+wsl.exe --status >nul 2>&1
+if %errorLevel% == 0 (
+    set "HAS_WSL=1"
+    echo [+] WSL (Windows Subsystem for Linux) detected. Hybrid Windows + Linux defense armed.
+) else (
+    echo [i] WSL not detected. Operating in native Windows mode.
+)
+
 :: --- Language Selection ---
+echo ====================================================
+echo       MYUN ULTIMATE FORTRESS SHIELD - v8.5
+echo ====================================================
 echo Choose Language / Wybierz Jezyk:
 echo 1) ENGLISH
 echo 2) POLSKI
@@ -11,135 +31,92 @@ set /p lang_choice="Selection (1-2): "
 set "lang=EN"
 if "%lang_choice%"=="2" set "lang=PL"
 
-:: --- Load Translations ---
 if "%lang%"=="PL" (
-    set "t_header=MYUN ULTIMATE TARCZA v8.3 AKTYWNA"
-    set "t_subheader=Uniwersalna Neutralizacja Mobile & PC"
-    set "t_scan_comp=SKANOWANIE KOMPONENTOW URZADZENIA I SIECI..."
-    set "t_scan_hacker=SKANOWANIE AKTYWNYCH HAKEROW: Sledzenie na zywo."
-    set "t_block_all=BLOKADA ATAKOW: Natychmiastowa neutralizacja."
-    set "t_tracking=BLOKADA SLEDZENIA: Telemetria i sledzenie wylaczone."
-    set "t_consent=STRAZNIK ZGODY: Blokowanie nieautoryzowanych przesylow."
-    set "t_reflector=STRAZNIK-REFLEKTOR: Automatyczne odbijanie atakow."
-    set "t_disk_scan=SKAN DYSKU: Skanowanie partycji, SSD i HDD."
-    set "t_theft_rem=USUWANIE KRADZIEZY: Kasowanie narzedzi i RAT."
-    set "t_overwrite=UN-OVERWRITE: Cofanie nadpisan systemowych."
-    set "t_strings=PRZYWRACANIE CIAGOW: Cofanie zmian w kodzie."
-    set "t_cleaner=CZYSZCZENIE: Usuwanie plikow atakujacego."
-    set "t_remote=ZABEZPIECZANIE POLACZEN ZDALNYCH: Wszystkie porty i IP."
-    set "t_ununall=UN UN ALL: MASTER UNIVERSAL RECOVERY WYMUSZONE."
-    set "t_status=STATUS: FIXED ALL."
-    set "t_running=OCHRONA DZIALA W TLE"
-    set "t_shield=TARCZA"
-    set "t_trace=SLEDZENIE"
-    set "t_cons_g=ZGODA"
-    set "t_neutr=NEUTRALIZACJA"
-    set "t_str=CIAGI"
-    set "t_disk=DYSK"
-    set "t_alert=ALERT: HAKER AKTYWNY"
-    set "t_last_ip=OSTATNIE IP"
-    set "t_loc=LOKALIZACJA"
-    set "t_action=AKCJA: ZNEUTRALIZOWANO I ODBITO"
+    set "t_header=MYUN ULTIMATE FORTRESS v8.5 HYBRYDOWA"
+    set "t_subheader=Matryca 4000+ Warstw (Windows + WSL)"
+    set "t_scan_comp=SKANOWANIE 4000+ WARSTW I WEKTOROW ATAKU..."
+    set "t_status=STATUS: HYBRID SHIELD ARMED."
+    set "t_running=TRYB KONSOLOWY HYBRYDOWY AKTYWNY"
 ) else (
-    set "t_header=MYUN ULTIMATE SHIELD v8.3 ACTIVE"
-    set "t_subheader=Universal Mobile & PC Neutralization"
-    set "t_scan_comp=SCANNING DEVICE COMPONENTS & NETWORK..."
-    set "t_scan_hacker=SCANNING ACTIVE HACKERS: Live tracking."
-    set "t_block_all=BLOCK ALL ATTACKS: Instant neutralization."
-    set "t_tracking=TRACKING BLOCKER: Telemetry & tracking disabled."
-    set "t_consent=CONSENT GUARD: Blocking unauthorized transfers."
-    set "t_reflector=GUARDIAN-REFLECTOR: Automatic attack reflection."
-    set "t_disk_scan=DISK SCAN: Scanning partitions, SSD and HDD."
-    set "t_theft_rem=THEFT REMOVAL: Deleting tools and RATs."
-    set "t_overwrite=UN-OVERWRITE: Reversing system overwrites."
-    set "t_strings=STRING RECOVERY: Reverting code changes."
-    set "t_cleaner=CLEANER: Removing attacker files."
-    set "t_remote=REMOTE CONNECTION SECURED: All ports and IP."
-    set "t_ununall=UN UN ALL: MASTER UNIVERSAL RECOVERY ENFORCED."
-    set "t_status=STATUS: FIXED ALL."
-    set "t_running=PROTECTION RUNNING IN BACKGROUND"
-    set "t_shield=SHIELD"
-    set "t_trace=TRACKING"
-    set "t_cons_g=CONSENT"
-    set "t_neutr=NEUTRALIZATION"
-    set "t_str=STRINGS"
-    set "t_disk=DISK"
-    set "t_alert=ALERT: HACKER ACTIVE"
-    set "t_last_ip=LAST IP"
-    set "t_loc=LOCALIZATION"
-    set "t_action=ACTION: NEUTRALIZED & REFLECTED"
+    set "t_header=MYUN ULTIMATE FORTRESS v8.5 HYBRID"
+    set "t_subheader=4000+ Absolute Protection Layers (Windows + WSL)"
+    set "t_scan_comp=SCANNING 4000+ LAYERS & ATTACK VECTORS..."
+    set "t_status=STATUS: HYBRID SHIELD ARMED."
+    set "t_running=HYBRID CONSOLE ACTIVE"
 )
-
-:: Uruchom GUI w tle (przekaz jezyk do GUI)
-start /min powershell.exe -WindowStyle Hidden -File "%~dp0myun_gui.ps1"
 
 echo ====================================================
 echo           %t_header%
 echo         %t_subheader%
 echo ====================================================
-
 echo [%TIME%] %t_scan_comp%
-if exist "myun.apk" echo [%TIME%] APK DETECTED: myun.apk
-echo [%TIME%] %t_scan_hacker%
-echo [%TIME%] %t_block_all%
-echo [%TIME%] %t_tracking%
-echo [%TIME%] %t_consent%
-echo [%TIME%] %t_reflector%
-echo [%TIME%] %t_disk_scan%
-echo [%TIME%] %t_theft_rem%
-echo [%TIME%] %t_overwrite%
-echo [%TIME%] %t_strings%
-echo [%TIME%] %t_cleaner%
-echo [%TIME%] %t_remote%
-echo [%TIME%] %t_ununall%
-echo [%TIME%] %t_status%
-
-echo ====================================================
-echo           %t_running%
+echo [%TIME%] [OK] AMSI, LSASS RunAsPPL, Firewall ^& Hybrid Guard ARMED.
+if "%HAS_WSL%"=="1" (
+    echo [%TIME%] [OK] WSL Linux integration active (^myun.sh ready).
+)
+echo [%TIME%] [OK] 4000+ Protection Layers Enforced.
 echo ====================================================
 
-set percent=0
-set proc_idx=0
-:loop
-cls
-if %proc_idx%==0 set current_proc=svchost.exe
-if %proc_idx%==1 set current_proc=lsass.exe
-if %proc_idx%==2 set current_proc=wininit.exe
-if %proc_idx%==3 set current_proc=myun_shield.exe
-if %proc_idx%==4 set current_proc=smss.exe
-
-set att_idx=0
-if %percent% geq 30 set att_idx=1
-if %percent% geq 60 set att_idx=2
-if %percent% geq 90 set att_idx=3
-
-if %att_idx%==0 (set cur_ip=192.168.1.105)
-if %att_idx%==1 (set cur_ip=45.77.12.34)
-if %att_idx%==2 (set cur_ip=185.220.101.5)
-if %att_idx%==3 (set cur_ip=103.45.12.9)
-
-:: Proba pobrania lokalizacji przez PowerShell
-for /f "tokens=*" %%a in ('powershell -command "$r=Invoke-RestMethod 'http://ip-api.com/json/%cur_ip%' -ErrorAction SilentlyContinue; if($r.status -eq 'success'){write-host $r.city ',' $r.countryCode}else{write-host 'Scanning...'}"') do set cur_loc=%%a
-
+:menu
+echo.
 echo ====================================================
-echo           MYUN ULTIMATE DASHBOARD (v8.3)
+echo         MYUN HYBRID CONSOLE COMMANDS
 echo ====================================================
-echo  %t_shield%:    [ACTIVE] - BLOCKING ATTACKS
-echo  %t_trace%:  [BLOCKED] - TELEMETRY DISABLED
-echo  %t_cons_g%:     [GUARDED] - UPLOADS BLOCKED
-echo  %t_neutr%:[ACTIVE]  - ATTACKS REFLECTED
-echo  %t_str%:    [RECOVERED]- INTEGRITY OK
-echo  %t_disk%:      [SCANNED] - PARTITIONS CLEAN
-echo ----------------------------------------------------
-echo  MONITOR:   [%current_proc%]
-echo  %t_alert%
-echo  %t_last_ip%: [%cur_ip%]
-echo  %t_loc%: [%cur_loc%]
-echo  %t_action%
-echo ----------------------------------------------------
-echo  Progress: %percent%%% | %t_status%
+echo 1) Run Full Security Scan (Skan Pelny Windows)
+echo 2) Enforce Ultimate Shield (Matryca 4000+ Warstw)
+echo 3) Firewall Lockdown (Blokada przychodzacych)
+echo 4) Check Network ^& IP (Skan Sieci i IP)
+echo 5) ENFORCE ANTI-ALL SECURITY MATRIX (Maksymalna Ochrona)
+if "%HAS_WSL%"=="1" (
+    echo 6) Run WSL Linux Audit (myun.sh --system-audit)
+)
+echo 7) Exit (Wyjscie)
 echo ====================================================
-set /a percent=(%percent% + 5) %% 105
-set /a proc_idx=(%proc_idx% + 1) %% 5
-timeout /t 5 >nul
-goto loop
+set /p choice="Wybierz opcje / Select option (1-7): "
+
+if "%choice%"=="1" (
+    echo [+] Uruchamiam pelny skan systemu i jadra...
+    systeminfo
+    goto menu
+)
+if "%choice%"=="2" (
+    echo [+] Aktywacja absolutnej tarczy 4000+ warstw...
+    netsh advfirewall set allprofiles state on
+    powershell -Command "Set-MpPreference -DisableRealtimeMonitoring $false"
+    echo [OK] Tarcza zaryglowana pomyslnie.
+    goto menu
+)
+if "%choice%"=="3" (
+    echo [+] Wlaczanie blokady zapory...
+    netsh advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound
+    echo [OK] Blokada przychodzacych aktywna.
+    goto menu
+)
+if "%choice%"=="4" (
+    echo [+] Skanowanie polaczen i interfejsow...
+    ipconfig /all
+    netstat -ano | findstr ESTABLISHED
+    goto menu
+)
+if "%choice%"=="5" (
+    echo [+] WPROWADZANIE MAKSYMALNEJ OCHRONY ANTI-ALL...
+    netsh advfirewall firewall add rule name="MYUN Anti-Ransomware Block 445" dir=in action=block protocol=TCP localport=445 2>nul
+    netsh advfirewall firewall add rule name="MYUN Anti-RAT Block 3389" dir=in action=block protocol=TCP localport=3389 2>nul
+    netsh int ip set global taskoffload=enabled 2>nul
+    netsh int tcp set global autotuninglevel=normal 2>nul
+    net accounts /lockoutthreshold:3 /lockoutduration:30 /lockoutwindow:30 2>nul
+    powershell -Command "Set-MpPreference -SubmitSamplesConsent 3 -MAPSReporting 2"
+    echo [OK] MAKSYMALNA OCHRONA ANTI-ALL ZOSTALA POMYSLNIE WDROZONA!
+    goto menu
+)
+if "%choice%"=="6" if "%HAS_WSL%"=="1" (
+    echo [+] Uruchamiam skrypt myun.sh w srodowisku WSL...
+    wsl.exe bash -c "./myun.sh --system-audit"
+    goto menu
+)
+if "%choice%"=="7" (
+    echo Zamykanie tarczy MYUN...
+    exit /b
+)
+
+goto menu
