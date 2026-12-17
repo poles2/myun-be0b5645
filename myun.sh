@@ -3914,6 +3914,10 @@ hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack destroyed "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack exploded "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack banned "evil_hacker"  # Initial call to reflect any detected hacker IP
+	 hack reject "hacker_activity" #reject connection all devices in network local IP
+    hack disconnected "evil_hacker" #in connected own r.a.t programs remotivity  of is a vector or data  and >
+   anti keylogger activity  ="block hackers actions"
+   hack use  keylogger "evil_hacker " # jail ip all device own network hackeded  or subnetwork block  own
 # --- Startup ---
 clear
 echo -e "\e[1;36m ._____. "
