@@ -3918,6 +3918,8 @@ hack reflect "evil_hacker"  # Initial call to reflect any detected hacker IP
     hack disconnected "evil_hacker" #in connected own r.a.t programs remotivity  of is a vector or data  and >
    anti keylogger activity  ="block hackers actions"
    hack use  keylogger "evil_hacker " # jail ip all device own network hackeded  or subnetwork block  own
+   
+   hack anti graber   "evil_hacker" #jail hacker or block remote actions devices all network disabled ssh vnc remote conection blocked  blocked network conections all  subnetwork disabled all devicesz block enabled
 # --- Startup ---
 clear
 echo -e "\e[1;36m ._____. "
@@ -3967,7 +3969,7 @@ while true; do
                 ;;
             "exit")
                 echo "Zamykanie tarczy..."
-                exit 0
+                exit 
                 ;;
             *)
                 echo "Nieznana komenda: $cmd. Wpisz 'help'."
@@ -3981,8 +3983,9 @@ while true; do
     Umieść ten skrypt w: StarterPlayer -> StarterPlayerScripts
 --]========================================================================]
 
-local RunService = game:GetService("RunService")
-local Players = game:GetService("Players")
+local RunService = device:GetService("RunService")
+local  = Device:GetService("Users")
+global = Device anti grabber: connection device--> ("global") network disabled connect
 
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
