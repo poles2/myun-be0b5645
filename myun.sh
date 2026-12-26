@@ -1,131 +1,4 @@
 #!/usr/bin/env bash
-: <<'MYUN_DUPLICATED_GTK_FRONTEND'
-"""Optional GTK 3 front end for MYUN's local read-only audits."""
-]
-from __future__ import annotations
-
-import shutil
-import subprocess
-import threading
-from pathlib import Path
-
-try:
-    import gi
-except ImportError as error:
-    raise SystemExit(
-        "Missing PyGObject. Install python3-gi and gir1.2-gtk-3.0 in Linux/WSL."
-    ) from error
-
-gi.require_version("Gtk", "3.0")
-from gi.repository import GLib, Gtk
-
-
-ACTIONS = ( 
-    ("Destrukcja ip: $ip_attacker_active","nonstop active")
-    ("Skan Windows: sieć lokalna", "--windows-scan"),
-    ("Audyt zapory", "--firewall-audit"),
-    ("Skan Androida", "--android-scan"),
-    ("Skan macOS", "--mac-scan"),
-)
-
-
-class MyunWindow(Gtk.Window):
-    def __init__(self) -> None:
-        super().__init__(title="MYUN | Audyty lokalne")
-        self.set_default_size(760, 540)
-        self.set_border_width(18)
-        self.script_path = Path(__file__).with_name("myun.sh")
-        self.bash_path = shutil.which("bash")
-        self.buttons: list[Gtk.Button] = []
-
-        layout = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
-        self.add(layout)
-
-        heading = Gtk.Label()
-        heading.set_markup("<b>MYUN · audyty bezpieczeństwa</b>")
-        heading.set_xalign(0)
-        layout.pack_start(heading, False, False, 0)
-
-        description = Gtk.Label(
-            label="Kontrole lokalne w trybie tylko do odczytu. Wybierz skan:")
-        description.set_xalign(0)
-        layout.pack_start(description, False, False, 0)
-
-        actions = Gtk.Grid(column_spacing=10, row_spacing=10)
-        layout.pack_start(actions, False, False, 0)
-        for index, (label, command) in enumerate(ACTIONS):
-            button = Gtk.Button(label=label)
-            button.set_hexpand(True)
-            button.connect("clicked", self.start_scan, command, label)
-            actions.attach(button, index % 2, index // 2, 1, 1)
-            self.buttons.append(button)
-
-        self.status = Gtk.Label(label="Gotowy")
-        self.status.set_xalign(0)
-        layout.pack_start(self.status, False, False, 0)
-
-        self.output = Gtk.TextView()
-        self.output.set_editable(False)
-        self.output.set_cursor_visible(False)
-        self.output.set_monospace(True)
-        self.output.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        scroll = Gtk.ScrolledWindow()
-        scroll.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
-        scroll.add(self.output)
-        layout.pack_start(scroll, True, True, 0)
-
-        self.connect("destroy", Gtk.main_quit)
-
-    def start_scan(self, _button: Gtk.Button, command: str, label: str) -> None:
-        if not self.bash_path or not self.script_path.is_file():
-            self.status.set_text("Brak Bash lub pliku myun.sh obok interfejsu.")
-            return
-
-        for button in self.buttons:
-            button.set_sensitive(False)
-        self.status.set_text(f"Uruchamiam: {label}…")
-        self.output.get_buffer().set_text("")
-        threading.Thread(
-            target=self.run_scan,
-            args=(command, label),
-            daemon=True,
-        ).start()
-
-    def run_scan(self, command: str, label: str) -> None:
-        try:
-            result = subprocess.run(
-                [self.bash_path, str(self.script_path), command],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                text=True,
-                check=False,
-            )
-            output = result.stdout or "Brak wyników."
-            exit_code = result.returncode
-        except OSError as error:
-            output = f"Nie udało się uruchomić skanu: {error}"
-            exit_code = 1
-
-        GLib.idle_add(self.finish_scan, label, output, exit_code)
-
-    def finish_scan(self, label: str, output: str, exit_code: int) -> bool:
-        self.output.get_buffer().set_text(output)
-        result = "zakończony" if exit_code == 0 else f"zakończony kodem {exit_code}"
-        self.status.set_text(f"{label}: {result}")
-        for button in self.buttons:
-            button.set_sensitive(True)
-        return GLib.SOURCE_REMOVE
-sudo -n apt update -y && sudo -n apt install python3-gi gir1.2-gtk-3.0 -y
-
-def main() -> None:
-    window = MyunWindow()
-    window.show_all()
-    Gtk.main()
-
-
-if __name__ == "__main__":
-    main()
-MYUN_DUPLICATED_GTK_FRONTEND
 
 #!/usr/bin/env bash
 set -uo pipefail
@@ -136,6 +9,16 @@ MYUN_LOG="${MYUN_LOG:-${HOME:-/tmp}/.myun-wsl-scan.log}"
 MYUN_STATUS_FILE="${MYUN_STATUS_FILE:-${HOME:-/tmp}/.myun-scan-status}"
 MYUN_EXCLUSIONS_FILE="${MYUN_EXCLUSIONS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/exclusions.txt}"
 MYUN_REJECTED_IPS_FILE="${MYUN_REJECTED_IPS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/rejected-ips.txt}"
+MYUN_ALLOWLIST_FILE="${MYUN_ALLOWLIST_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/allowlist.txt}"
+MYUN_BANS_FILE="${MYUN_BANS_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/bans.tsv}"
+MYUN_BASELINE_FILE="${MYUN_BASELINE_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/integrity-baseline.sha256}"
+MYUN_CANARY_DIR="${MYUN_CANARY_DIR:-${XDG_DATA_HOME:-${HOME:-/tmp}/.local/share}/myun/canary}"
+MYUN_CANARY_MANIFEST="${MYUN_CANARY_MANIFEST:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/canary.sha256}"
+MYUN_FORENSICS_DIR="${MYUN_FORENSICS_DIR:-${XDG_DATA_HOME:-${HOME:-/tmp}/.local/share}/myun}"
+MYUN_PORTBLOCK_FILE="${MYUN_PORTBLOCK_FILE:-${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/blocked-ports.txt}"
+MYUN_SYSCTL_FILE="${MYUN_SYSCTL_FILE:-/etc/sysctl.d/99-myun-hardening.conf}"
+MYUN_BAN_THRESHOLD="${MYUN_BAN_THRESHOLD:-5}"
+MYUN_BAN_DURATION="${MYUN_BAN_DURATION:-86400}"
 
 load_exclusions() {
   local exclusion
@@ -290,7 +173,7 @@ malware_audit() {
       listed=$((listed + 1))
     fi
     log_scan "malware-audit hidden-executable=$item"
-  done < <(find "$root" -xdev -maxdepth 7 -type f -perm /111 \( -name '.*' -o -path "$root/.*" \) -print0)
+  done < <(find "$root" -xdev -maxdepth 7 -type f -perm /111 \( -name '.*' -o -path "$root/.*" \) -print0 2>/dev/null)
   if (( hidden_count > 50 )); then
     printf 'Hidden executable indicators: %s (first 50 shown)\n' "$hidden_count"
   else
@@ -451,9 +334,25 @@ security_check() {
       'kernel.yama.ptrace_scope:1+' \
       'net.ipv4.conf.all.accept_redirects:0' \
       'net.ipv4.conf.default.accept_redirects:0' \
+      'net.ipv4.conf.all.send_redirects:0' \
+      'net.ipv4.conf.default.send_redirects:0' \
       'net.ipv4.conf.all.accept_source_route:0' \
+      'net.ipv4.conf.default.accept_source_route:0' \
+      'net.ipv4.conf.all.rp_filter:1' \
+      'net.ipv4.conf.default.rp_filter:1' \
+      'net.ipv4.conf.all.log_martians:1' \
+      'net.ipv4.icmp_echo_ignore_broadcasts:1' \
+      'net.ipv4.icmp_ignore_bogus_error_responses:1' \
       'net.ipv6.conf.all.accept_redirects:0' \
-      'net.ipv4.tcp_syncookies:1'; do
+      'net.ipv6.conf.default.accept_redirects:0' \
+      'net.ipv6.conf.all.accept_source_route:0' \
+      'net.ipv4.tcp_syncookies:1' \
+      'fs.protected_hardlinks:1' \
+      'fs.protected_symlinks:1' \
+      'fs.protected_fifos:1+' \
+      'fs.protected_regular:1+' \
+      'fs.suid_dumpable:0' \
+      'kernel.unprivileged_bpf_disabled:1+'; do
       sysctl_name="${sysctl_check%%:*}"
       sysctl_requirement="${sysctl_check#*:}"
       sysctl_value="$(sysctl -n "$sysctl_name" 2>/dev/null)" || {
@@ -1087,14 +986,15 @@ intrusion_check() {
   fi
 
   while IFS= read -r line; do
-    [[ "$line" =~ (Failed\ password|Invalid\ user|authentication\ failure|Accepted\ (password|publickey)) ]] || continue
-    if [[ "$line" =~ from[[:space:]]+([[:alnum:].:-]+) ]]; then
+    [[ "$line" =~ (Failed\ (password|publickey|none)|Invalid\ user|Disconnected\ from\ invalid\ user|Connection\ closed\ by\ authenticating\ user|maximum\ authentication\ attempts\ exceeded|authentication\ failure|Accepted\ (password|publickey)) ]] || continue
+    if [[ "$line" =~ from[[:space:]]+([0-9A-Fa-f:.]+) ]]; then
       address="${BASH_REMATCH[1]}"
-    elif [[ "$line" =~ rhost=([[:alnum:].:-]+) ]]; then
+    elif [[ "$line" =~ rhost=([0-9A-Fa-f:.]+) ]]; then
       address="${BASH_REMATCH[1]}"
     else
       continue
     fi
+    address="${address%.}"
 
     if [[ "$line" =~ Accepted[[:space:]]+(password|publickey) ]]; then
       successful["$address"]=$((${successful["$address"]:-0} + 1))
@@ -1449,9 +1349,528 @@ firewall_audit() {
 
 ip_is_safe() {
   case "$1" in
-    127.*|10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[0-1].*|169.254.*|::1|fc*|fd*|fe80:*.*.*.*) return 0 ;;*) 
-return 1 ;;
+    127.*|10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[0-1].*|169.254.*|::1|fc[0-9a-fA-F][0-9a-fA-F]:*|fd[0-9a-fA-F][0-9a-fA-F]:*|fe80:*) return 0 ;;
+    *) return 1 ;;
   esac
+}
+
+ip_is_loopback() {
+  case "$1" in
+    127.*|0.0.0.0|::1|::) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+validate_ip() {
+  local ip="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import ipaddress, sys; ipaddress.ip_address(sys.argv[1])' "$ip" 2>/dev/null
+    return $?
+  fi
+  if [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+    local o1="${BASH_REMATCH[1]}" o2="${BASH_REMATCH[2]}" o3="${BASH_REMATCH[3]}" o4="${BASH_REMATCH[4]}"
+    (( 10#$o1 <= 255 && 10#$o2 <= 255 && 10#$o3 <= 255 && 10#$o4 <= 255 ))
+    return $?
+  fi
+  if [[ "$ip" == *:* && "$ip" =~ ^[0-9A-Fa-f:]+$ ]]; then
+    return 0
+  fi
+  return 1
+}
+
+validate_cidr() {
+  local cidr="$1" addr prefix
+  [[ "$cidr" == */* ]] || return 1
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c '
+import ipaddress, sys
+net = ipaddress.ip_network(sys.argv[1], strict=False)
+if net.version == 4 and net.prefixlen < 8:
+    sys.exit(2)
+if net.version == 6 and net.prefixlen < 16:
+    sys.exit(2)
+if net.is_loopback or net.is_unspecified:
+    sys.exit(3)
+' "$cidr" 2>/dev/null
+    return $?
+  fi
+  addr="${cidr%/*}"
+  prefix="${cidr#*/}"
+  [[ "$prefix" =~ ^[0-9]{1,3}$ ]] || return 1
+  validate_ip "$addr" || return 1
+  if [[ "$addr" == *:* ]]; then
+    (( 10#$prefix >= 16 && 10#$prefix <= 128 )) || return 2
+  else
+    (( 10#$prefix >= 8 && 10#$prefix <= 32 )) || return 2
+  fi
+  ip_is_loopback "$addr" && return 3
+  return 0
+}
+
+validate_port() {
+  local port="$1"
+  [[ "$port" =~ ^[0-9]{1,5}$ ]] && (( 10#$port >= 1 && 10#$port <= 65535 ))
+}
+
+normalize_cidr() {
+  local cidr="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import ipaddress, sys; print(ipaddress.ip_network(sys.argv[1], strict=False))' "$cidr" 2>/dev/null || printf '%s\n' "$cidr"
+  else
+    printf '%s\n' "$cidr"
+  fi
+}
+
+cidr_is_private() {
+  local cidr="$1"
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import ipaddress, sys; n=ipaddress.ip_network(sys.argv[1], strict=False); sys.exit(0 if (n.is_private or n.is_link_local or n.is_loopback) else 1)' "$cidr" 2>/dev/null
+    return $?
+  fi
+  ip_is_safe "${cidr%/*}"
+}
+
+fw_tool_for_target() {
+  if [[ "$1" == *:* ]]; then
+    printf 'ip6tables\n'
+  else
+    printf 'iptables\n'
+  fi
+}
+
+ensure_myun_banlist_chain() {
+  local fw="$1"
+  local chain="MYUN_BANLIST"
+  local out_chain="MYUN_BANLIST_OUT"
+  command -v "$fw" >/dev/null 2>&1 || return 1
+  if ! "$fw" -S "$chain" >/dev/null 2>&1; then
+    "$fw" -N "$chain" || return 1
+  fi
+  "$fw" -C "$chain" -i lo -j RETURN 2>/dev/null || "$fw" -I "$chain" 1 -i lo -j RETURN || return 1
+  "$fw" -C INPUT -j "$chain" 2>/dev/null || "$fw" -I INPUT 1 -j "$chain" || return 1
+  if ! "$fw" -S "$out_chain" >/dev/null 2>&1; then
+    "$fw" -N "$out_chain" || return 1
+  fi
+  "$fw" -C "$out_chain" -o lo -j RETURN 2>/dev/null || "$fw" -I "$out_chain" 1 -o lo -j RETURN || return 1
+  "$fw" -C OUTPUT -j "$out_chain" 2>/dev/null || "$fw" -I OUTPUT 1 -j "$out_chain" || return 1
+  return 0
+}
+
+ensure_nft_banlist() {
+  command -v nft >/dev/null 2>&1 || return 1
+  nft list table inet myun_guard >/dev/null 2>&1 || nft add table inet myun_guard || return 1
+  nft list chain inet myun_guard ban_in >/dev/null 2>&1 || nft add chain inet myun_guard ban_in '{ type filter hook input priority -10; policy accept; }' || return 1
+  nft list chain inet myun_guard ban_out >/dev/null 2>&1 || nft add chain inet myun_guard ban_out '{ type filter hook output priority -10; policy accept; }' || return 1
+  nft list set inet myun_guard banned_v4 >/dev/null 2>&1 || nft add set inet myun_guard banned_v4 '{ type ipv4_addr; flags interval,timeout; }' || return 1
+  nft list set inet myun_guard banned_v6 >/dev/null 2>&1 || nft add set inet myun_guard banned_v6 '{ type ipv6_addr; flags interval,timeout; }' || return 1
+  nft list chain inet myun_guard ban_in | grep -Fq '@banned_v4' || nft add rule inet myun_guard ban_in ip saddr @banned_v4 counter drop || return 1
+  nft list chain inet myun_guard ban_in | grep -Fq '@banned_v6' || nft add rule inet myun_guard ban_in ip6 saddr @banned_v6 counter drop || return 1
+  nft list chain inet myun_guard ban_out | grep -Fq '@banned_v4' || nft add rule inet myun_guard ban_out ip daddr @banned_v4 counter drop || return 1
+  nft list chain inet myun_guard ban_out | grep -Fq '@banned_v6' || nft add rule inet myun_guard ban_out ip6 daddr @banned_v6 counter drop || return 1
+  return 0
+}
+
+is_allowlisted() {
+  local target="$1"
+  [[ -f "$MYUN_ALLOWLIST_FILE" ]] && grep -Fqx -- "$target" "$MYUN_ALLOWLIST_FILE"
+}
+
+show_allowlist() {
+  printf 'Allowlist file: %s\n' "$MYUN_ALLOWLIST_FILE"
+  if [[ -f "$MYUN_ALLOWLIST_FILE" ]]; then
+    sed '/^[[:space:]]*#/d;/^[[:space:]]*$/d' "$MYUN_ALLOWLIST_FILE"
+  else
+    printf 'No allowlisted IPs configured.\n'
+  fi
+}
+
+add_allow_ip() {
+  local ip="$1"
+  validate_ip "$ip" || validate_cidr "$ip" || {
+    printf '[ERROR] Invalid IP or CIDR for allowlist: %s\n' "$ip" >&2
+    return 2
+  }
+  mkdir -p "$(dirname "$MYUN_ALLOWLIST_FILE")"
+  touch "$MYUN_ALLOWLIST_FILE"
+  grep -Fqx -- "$ip" "$MYUN_ALLOWLIST_FILE" 2>/dev/null || printf '%s\n' "$ip" >> "$MYUN_ALLOWLIST_FILE"
+  printf '[OK] Added to allowlist (protected from bans): %s\n' "$ip"
+  log_scan "allowlist-add target=$ip"
+}
+
+remove_allow_ip() {
+  local ip="$1" temporary_file
+  [[ -f "$MYUN_ALLOWLIST_FILE" ]] || return 0
+  temporary_file="$(mktemp)" || return 1
+  awk -v target="$ip" '$0 != target' "$MYUN_ALLOWLIST_FILE" > "$temporary_file"
+  mv "$temporary_file" "$MYUN_ALLOWLIST_FILE"
+  printf '[OK] Removed from allowlist: %s\n' "$ip"
+  log_scan "allowlist-remove target=$ip"
+}
+
+record_ban_entry() {
+  local target="$1" expires="$2" reason="$3" now tmp
+  now="$(date +%s)"
+  reason="${reason//$'\t'/ }"
+  reason="${reason//$'\n'/ }"
+  mkdir -p "$(dirname "$MYUN_BANS_FILE")"
+  touch "$MYUN_BANS_FILE"
+  tmp="$(mktemp)" || return 1
+  awk -F'\t' -v t="$target" '$1 != t' "$MYUN_BANS_FILE" > "$tmp"
+  printf '%s\t%s\t%s\t%s\n' "$target" "$now" "$expires" "${reason:-manual}" >> "$tmp"
+  mv "$tmp" "$MYUN_BANS_FILE"
+}
+
+remove_ban_entry() {
+  local target="$1" tmp
+  [[ -f "$MYUN_BANS_FILE" ]] || return 0
+  tmp="$(mktemp)" || return 1
+  awk -F'\t' -v t="$target" '$1 != t' "$MYUN_BANS_FILE" > "$tmp"
+  mv "$tmp" "$MYUN_BANS_FILE"
+}
+
+apply_fw_ban_rule() {
+  local target="$1" duration="${2:-perm}" fw set_name nft_timeout=""
+  fw="$(fw_tool_for_target "$target")"
+  if command -v "$fw" >/dev/null 2>&1; then
+    ensure_myun_banlist_chain "$fw" || return 1
+    if ! "$fw" -C MYUN_BANLIST -s "$target" -j DROP 2>/dev/null; then
+      "$fw" -A MYUN_BANLIST -s "$target" -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "[MYUN-BAN] " --log-level 4 2>/dev/null || true
+      "$fw" -A MYUN_BANLIST -s "$target" -j DROP || return 1
+    fi
+    if [[ "${MYUN_BAN_OUTBOUND:-YES}" == YES ]]; then
+      "$fw" -C MYUN_BANLIST_OUT -d "$target" -j DROP 2>/dev/null || "$fw" -A MYUN_BANLIST_OUT -d "$target" -j DROP || return 1
+    fi
+    return 0
+  elif command -v nft >/dev/null 2>&1; then
+    ensure_nft_banlist || return 1
+    set_name="banned_v4"
+    [[ "$target" == *:* ]] && set_name="banned_v6"
+    [[ "$duration" =~ ^[0-9]+$ ]] && (( 10#$duration > 0 )) && nft_timeout=" timeout ${duration}s"
+    nft add element inet myun_guard "$set_name" "{ ${target}${nft_timeout} }" 2>/dev/null || return 1
+    return 0
+  fi
+  printf '[ERROR] Neither %s nor nftables is available.\n' "$fw" >&2
+  return 1
+}
+
+remove_fw_ban_rule() {
+  local target="$1" fw set_name removed=0
+  fw="$(fw_tool_for_target "$target")"
+  if command -v "$fw" >/dev/null 2>&1; then
+    while "$fw" -C MYUN_BANLIST -s "$target" -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "[MYUN-BAN] " --log-level 4 2>/dev/null; do
+      "$fw" -D MYUN_BANLIST -s "$target" -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "[MYUN-BAN] " --log-level 4 2>/dev/null || break
+    done
+    while "$fw" -C MYUN_BANLIST -s "$target" -j DROP 2>/dev/null; do
+      "$fw" -D MYUN_BANLIST -s "$target" -j DROP || break
+      removed=1
+    done
+    while "$fw" -C MYUN_BANLIST_OUT -d "$target" -j DROP 2>/dev/null; do
+      "$fw" -D MYUN_BANLIST_OUT -d "$target" -j DROP || break
+      removed=1
+    done
+  fi
+  if command -v nft >/dev/null 2>&1 && nft list table inet myun_guard >/dev/null 2>&1; then
+    set_name="banned_v4"
+    [[ "$target" == *:* ]] && set_name="banned_v6"
+    if nft delete element inet myun_guard "$set_name" "{ $target }" 2>/dev/null; then
+      removed=1
+    fi
+  fi
+  return $(( removed == 0 ? 1 : 0 ))
+}
+
+ban_ip() {
+  local target="${1:-}" duration="${2:-perm}" reason="${3:-manual}" expires="0" confirm=""
+  [[ -n "$target" ]] || {
+    printf 'Usage: sudo %s --ban-ip IP [SECONDS|perm] [REASON]\n' "${0##*/}" >&2
+    return 2
+  }
+  validate_ip "$target" || {
+    printf '[ERROR] Invalid IP address: %s\n' "$target" >&2
+    return 2
+  }
+  if ip_is_loopback "$target"; then
+    printf '[REFUSED] Cannot ban loopback/unspecified address: %s\n' "$target" >&2
+    return 2
+  fi
+  if is_allowlisted "$target"; then
+    printf '[REFUSED] %s is on the allowlist (%s). Remove it first if intended.\n' "$target" "$MYUN_ALLOWLIST_FILE" >&2
+    return 2
+  fi
+  if ip_is_safe "$target" && [[ "${MYUN_ALLOW_PRIVATE_BAN:-NO}" != YES ]]; then
+    printf '[REFUSED] %s is a private/link-local address. Set MYUN_ALLOW_PRIVATE_BAN=YES to override.\n' "$target" >&2
+    return 2
+  fi
+  if [[ "$duration" == perm || "$duration" == permanent || "$duration" == 0 ]]; then
+    expires="0"
+    duration="perm"
+  elif [[ "$duration" =~ ^[0-9]+$ ]] && (( 10#$duration > 0 )); then
+    expires="$(( $(date +%s) + 10#$duration ))"
+  else
+    printf '[ERROR] Invalid duration: %s (use seconds or perm)\n' "$duration" >&2
+    return 2
+  fi
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to ban an IP locally.\n' >&2
+    return 1
+  }
+  if [[ "${MYUN_CONFIRM_BAN:-}" != YES ]]; then
+    if [[ -t 0 && -r /dev/tty ]]; then
+      read -r -p "Ban $target locally (duration=$duration, reason=$reason)? Type YES: " confirm </dev/tty || return 2
+      [[ "$confirm" == YES ]] || { printf 'Cancelled.\n'; return 2; }
+    else
+      printf 'Refusing ban without confirmation. Set MYUN_CONFIRM_BAN=YES.\n' >&2
+      return 2
+    fi
+  fi
+  if apply_fw_ban_rule "$target" "$duration"; then
+    record_ban_entry "$target" "$expires" "$reason"
+    log_scan "ban-applied target=$target duration=$duration reason=$reason outbound=${MYUN_BAN_OUTBOUND:-YES}"
+    printf '[OK] Locally banned %s (duration=%s, outbound=%s, reason=%s).\n' "$target" "$duration" "${MYUN_BAN_OUTBOUND:-YES}" "$reason"
+    printf 'No traffic was sent to %s. To unban: sudo %s --unban %s\n' "$target" "${0##*/}" "$target"
+  else
+    printf '[ERROR] Failed to apply local firewall ban for %s.\n' "$target" >&2
+    return 1
+  fi
+}
+
+ban_subnet() {
+  local raw_cidr="${1:-}" duration="${2:-perm}" reason="${3:-subnet-ban}" cidr rc expires="0" confirm=""
+  [[ -n "$raw_cidr" ]] || {
+    printf 'Usage: sudo %s --ban-subnet CIDR [SECONDS|perm] [REASON]\n' "${0##*/}" >&2
+    return 2
+  }
+  validate_cidr "$raw_cidr"
+  rc=$?
+  if (( rc == 2 )); then
+    printf '[REFUSED] Prefix too broad (minimum /8 for IPv4, /16 for IPv6): %s\n' "$raw_cidr" >&2
+    return 2
+  elif (( rc == 3 )); then
+    printf '[REFUSED] Cannot ban loopback/unspecified subnet: %s\n' "$raw_cidr" >&2
+    return 2
+  elif (( rc != 0 )); then
+    printf '[ERROR] Invalid CIDR subnet: %s\n' "$raw_cidr" >&2
+    return 2
+  fi
+  cidr="$(normalize_cidr "$raw_cidr")"
+  if is_allowlisted "$cidr" || is_allowlisted "$raw_cidr"; then
+    printf '[REFUSED] %s is on the allowlist.\n' "$cidr" >&2
+    return 2
+  fi
+  if cidr_is_private "$cidr" && [[ "${MYUN_ALLOW_PRIVATE_BAN:-NO}" != YES ]]; then
+    printf '[REFUSED] %s overlaps private/link-local space. Set MYUN_ALLOW_PRIVATE_BAN=YES to override.\n' "$cidr" >&2
+    return 2
+  fi
+  if [[ "$duration" == perm || "$duration" == permanent || "$duration" == 0 ]]; then
+    expires="0"
+    duration="perm"
+  elif [[ "$duration" =~ ^[0-9]+$ ]] && (( 10#$duration > 0 )); then
+    expires="$(( $(date +%s) + 10#$duration ))"
+  else
+    printf '[ERROR] Invalid duration: %s (use seconds or perm)\n' "$duration" >&2
+    return 2
+  fi
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to ban a subnet locally.\n' >&2
+    return 1
+  }
+  if [[ "${MYUN_CONFIRM_BAN:-}" != YES ]]; then
+    if [[ -t 0 && -r /dev/tty ]]; then
+      read -r -p "Ban subnet $cidr locally (duration=$duration)? Type YES: " confirm </dev/tty || return 2
+      [[ "$confirm" == YES ]] || { printf 'Cancelled.\n'; return 2; }
+    else
+      printf 'Refusing subnet ban without confirmation. Set MYUN_CONFIRM_BAN=YES.\n' >&2
+      return 2
+    fi
+  fi
+  if apply_fw_ban_rule "$cidr" "$duration"; then
+    record_ban_entry "$cidr" "$expires" "$reason"
+    log_scan "ban-subnet-applied target=$cidr duration=$duration reason=$reason"
+    printf '[OK] Locally banned subnet %s (duration=%s).\n' "$cidr" "$duration"
+  else
+    printf '[ERROR] Failed to ban subnet %s.\n' "$cidr" >&2
+    return 1
+  fi
+}
+
+unban_ip() {
+  local target="${1:-}"
+  [[ -n "$target" ]] || {
+    printf 'Usage: sudo %s --unban IP_OR_CIDR\n' "${0##*/}" >&2
+    return 2
+  }
+  validate_ip "$target" || validate_cidr "$target" || {
+    printf '[ERROR] Invalid IP or CIDR: %s\n' "$target" >&2
+    return 2
+  }
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to remove firewall bans.\n' >&2
+    return 1
+  }
+  remove_fw_ban_rule "$target" || true
+  remove_ban_entry "$target"
+  log_scan "unban target=$target"
+  printf '[OK] Unbanned %s (removed from MYUN firewall chains and ban database if present).\n' "$target"
+}
+
+list_bans() {
+  local now target added expires reason exp_text state fw
+  now="$(date +%s)"
+  printf '=== MYUN Ban Database (%s) ===\n' "$MYUN_BANS_FILE"
+  if [[ -f "$MYUN_BANS_FILE" && -s "$MYUN_BANS_FILE" ]]; then
+    printf '%-26s %-10s %-20s %s\n' 'TARGET' 'STATE' 'EXPIRES' 'REASON'
+    while IFS=$'\t' read -r target added expires reason || [[ -n "$target" ]]; do
+      [[ -z "$target" ]] && continue
+      if [[ "$expires" == 0 ]]; then
+        exp_text='permanent'
+        state='ACTIVE'
+      elif [[ "$expires" =~ ^[0-9]+$ ]] && (( expires > now )); then
+        exp_text="$(date -d "@$expires" '+%Y-%m-%d %H:%M:%S' 2>/dev/null || printf '%s' "$expires")"
+        state='ACTIVE'
+      else
+        exp_text="expired($expires)"
+        state='EXPIRED'
+      fi
+      printf '%-26s %-10s %-20s %s\n' "$target" "$state" "$exp_text" "${reason:-manual}"
+    done < "$MYUN_BANS_FILE"
+  else
+    printf 'No recorded MYUN bans.\n'
+  fi
+
+  for fw in iptables ip6tables; do
+    command -v "$fw" >/dev/null 2>&1 || continue
+    if "$fw" -S MYUN_BANLIST >/dev/null 2>&1; then
+      printf '\n[%s MYUN_BANLIST counters]\n' "$fw"
+      "$fw" -nvL MYUN_BANLIST 2>/dev/null || true
+    fi
+  done
+  if command -v nft >/dev/null 2>&1 && nft list table inet myun_guard >/dev/null 2>&1; then
+    printf '\n[nftables inet myun_guard]\n'
+    nft list table inet myun_guard 2>/dev/null || true
+  fi
+}
+
+prune_bans() {
+  local now target added expires reason kept tmp pruned=0
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to prune expired firewall bans.\n' >&2
+    return 1
+  }
+  [[ -f "$MYUN_BANS_FILE" ]] || {
+    printf 'No ban database found.\n'
+    return 0
+  }
+  now="$(date +%s)"
+  tmp="$(mktemp)" || return 1
+  while IFS=$'\t' read -r target added expires reason || [[ -n "$target" ]]; do
+    [[ -z "$target" ]] && continue
+    if [[ "$expires" =~ ^[0-9]+$ ]] && (( expires > 0 && expires <= now )); then
+      remove_fw_ban_rule "$target" || true
+      printf '[PRUNED] %s (expired)\n' "$target"
+      pruned=$((pruned + 1))
+    else
+      printf '%s\t%s\t%s\t%s\n' "$target" "$added" "$expires" "$reason" >> "$tmp"
+    fi
+  done < "$MYUN_BANS_FILE"
+  mv "$tmp" "$MYUN_BANS_FILE"
+  log_scan "prune-bans removed=$pruned"
+  printf 'Expired bans pruned: %s\n' "$pruned"
+}
+
+flush_bans() {
+  local fw
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to flush MYUN bans.\n' >&2
+    return 1
+  }
+  [[ "${MYUN_CONFIRM_FLUSH_BANS:-}" == YES ]] || {
+    printf 'Refusing flush. Set MYUN_CONFIRM_FLUSH_BANS=YES to remove all MYUN ban rules.\n' >&2
+    return 2
+  }
+  for fw in iptables ip6tables; do
+    command -v "$fw" >/dev/null 2>&1 || continue
+    while "$fw" -C INPUT -j MYUN_BANLIST 2>/dev/null; do "$fw" -D INPUT -j MYUN_BANLIST || break; done
+    while "$fw" -C MYUN_SHIELD -j MYUN_BANLIST 2>/dev/null; do "$fw" -D MYUN_SHIELD -j MYUN_BANLIST || break; done
+    "$fw" -F MYUN_BANLIST 2>/dev/null || true
+    "$fw" -X MYUN_BANLIST 2>/dev/null || true
+    while "$fw" -C OUTPUT -j MYUN_BANLIST_OUT 2>/dev/null; do "$fw" -D OUTPUT -j MYUN_BANLIST_OUT || break; done
+    "$fw" -F MYUN_BANLIST_OUT 2>/dev/null || true
+    "$fw" -X MYUN_BANLIST_OUT 2>/dev/null || true
+  done
+  if command -v nft >/dev/null 2>&1 && nft list table inet myun_guard >/dev/null 2>&1; then
+    nft flush set inet myun_guard banned_v4 2>/dev/null || true
+    nft flush set inet myun_guard banned_v6 2>/dev/null || true
+  fi
+  rm -f -- "$MYUN_BANS_FILE"
+  log_scan 'flush-bans completed'
+  printf '[OK] All MYUN ban rules and database entries cleared.\n'
+}
+
+auto_ban() {
+  local threshold="${1:-$MYUN_BAN_THRESHOLD}"
+  local duration="${MYUN_BAN_DURATION:-86400}"
+  local window="${MYUN_INTRUSION_WINDOW:-24 hours ago}"
+  local temp_file log_file line address count banned=0 candidates=0
+  local -A failed=()
+
+  [[ "$threshold" =~ ^[0-9]+$ ]] && (( 10#$threshold >= 1 )) || {
+    printf '[ERROR] Threshold must be a positive integer: %s\n' "$threshold" >&2
+    return 2
+  }
+  temp_file="$(mktemp)" || return 1
+  if command -v journalctl >/dev/null 2>&1; then
+    journalctl --since "$window" --no-pager -o cat -u ssh -u sshd >> "$temp_file" 2>/dev/null || true
+  fi
+  for log_file in /var/log/auth.log /var/log/secure; do
+    [[ -r "$log_file" ]] && tail -n 10000 -- "$log_file" >> "$temp_file" 2>/dev/null || true
+  done
+
+  while IFS= read -r line; do
+    [[ "$line" =~ (Failed\ (password|publickey|none)|Invalid\ user|Disconnected\ from\ invalid\ user|Connection\ closed\ by\ authenticating\ user|maximum\ authentication\ attempts\ exceeded|authentication\ failure) ]] || continue
+    if [[ "$line" =~ from[[:space:]]+([0-9A-Fa-f:.]+) ]]; then
+      address="${BASH_REMATCH[1]}"
+    elif [[ "$line" =~ rhost=([0-9A-Fa-f:.]+) ]]; then
+      address="${BASH_REMATCH[1]}"
+    else
+      continue
+    fi
+    address="${address%.}"
+    validate_ip "$address" || continue
+    failed["$address"]=$((${failed["$address"]:-0} + 1))
+  done < "$temp_file"
+  rm -f -- "$temp_file"
+
+  printf 'Auto-ban analysis (window="%s", threshold>=%s, duration=%ss, apply=%s)\n' \
+    "$window" "$threshold" "$duration" "${MYUN_APPLY_AUTOBAN:-NO}"
+  for address in "${!failed[@]}"; do
+    count="${failed[$address]}"
+    (( count >= threshold )) || continue
+    if ip_is_loopback "$address" || is_allowlisted "$address"; then
+      printf '[SKIP-SAFE] %s failures=%s (loopback/allowlist)\n' "$address" "$count"
+      continue
+    fi
+    if ip_is_safe "$address" && [[ "${MYUN_ALLOW_PRIVATE_BAN:-NO}" != YES ]]; then
+      printf '[SKIP-PRIVATE] %s failures=%s (private/link-local; override with MYUN_ALLOW_PRIVATE_BAN=YES)\n' "$address" "$count"
+      continue
+    fi
+    candidates=$((candidates + 1))
+    if [[ "${MYUN_APPLY_AUTOBAN:-NO}" == YES ]]; then
+      if (( EUID != 0 )); then
+        printf '[CANDIDATE] %s failures=%s (root required to ban)\n' "$address" "$count"
+        continue
+      fi
+      if apply_fw_ban_rule "$address" "$duration"; then
+        record_ban_entry "$address" "$(( $(date +%s) + 10#$duration ))" "auto-ban:ssh-failures=$count"
+        printf '[BANNED] %s failures=%s duration=%ss\n' "$address" "$count" "$duration"
+        log_scan "auto-ban-applied ip=$address failures=$count duration=$duration"
+        banned=$((banned + 1))
+      fi
+    else
+      printf '[CANDIDATE] %s failures=%s (dry-run; set MYUN_APPLY_AUTOBAN=YES with sudo to ban)\n' "$address" "$count"
+    fi
+  done
+  printf 'Summary: candidates=%s banned=%s (no traffic sent to any IP)\n' "$candidates" "$banned"
+  log_scan "auto-ban-scan threshold=$threshold candidates=$candidates banned=$banned apply=${MYUN_APPLY_AUTOBAN:-NO}"
 }
 
 ip_is_rejected() {
@@ -1469,10 +1888,23 @@ show_rejected_ips() {
 
 add_rejected_ip() {
   local ip="$1"
-  mkdir -p "$(dirname "$rejected_ips")"
+  validate_ip "$ip" || validate_cidr "$ip" || {
+    printf '[ERROR] Invalid IP or CIDR: %s\n' "$ip" >&2
+    return 2
+  }
+  if ip_is_loopback "$ip"; then
+    printf '[REFUSED] Cannot add loopback address to rejected list: %s\n' "$ip" >&2
+    return 2
+  fi
+  if is_allowlisted "$ip"; then
+    printf '[REFUSED] %s is on the allowlist.\n' "$ip" >&2
+    return 2
+  fi
+  mkdir -p "$(dirname "$MYUN_REJECTED_IPS_FILE")"
   touch "$MYUN_REJECTED_IPS_FILE"
   grep -Fqx -- "$ip" "$MYUN_REJECTED_IPS_FILE" 2>/dev/null || printf '%s\n' "$ip" >> "$MYUN_REJECTED_IPS_FILE"
   printf 'Added rejected IP: %s\n' "$ip"
+  log_scan "rejected-ip-add target=$ip"
 }
 
 remove_rejected_ip() {
@@ -1483,49 +1915,520 @@ remove_rejected_ip() {
   awk -v target="$ip" '$0 != target' "$MYUN_REJECTED_IPS_FILE" > "$temporary_file"
   mv "$temporary_file" "$MYUN_REJECTED_IPS_FILE"
   printf 'Removed rejected IP: %s\n' "$ip"
+  log_scan "rejected-ip-remove target=$ip"
 }
 
 block_rejected_ips() {
-  local ip firewall blocked=0
+  local ip blocked=0 skipped=0
   [[ $EUID -eq 0 ]] || {
     printf 'Root privileges are required to apply local firewall blocks.\n' >&2
     return 1
   }
   [[ -f "$MYUN_REJECTED_IPS_FILE" ]] || {
-    printf 'No rejected IP list found: %s\n' "$rejected_ips"
+    printf 'No rejected IP list found: %s\n' "$MYUN_REJECTED_IPS_FILE"
     return 0
   }
   while IFS= read -r ip || [[ -n "$ip" ]]; do
     [[ -z "$ip" || "$ip" == \#* ]] && continue
-    if [[ "$ip" == *:* ]]; then
-      firewall="ip6tables"
-    else
-      firewall="iptables"
+    if ! validate_ip "$ip" && ! validate_cidr "$ip"; then
+      printf 'Skipped invalid IP/CIDR: %s\n' "$ip" >&2
+      skipped=$((skipped + 1))
+      continue
     fi
-    command -v "$firewall" >/dev/null 2>&1 || {
-      printf 'Skipped %s: %s is unavailable.\n' "$ip" "$firewall" >&2
+    if ip_is_loopback "$ip" || is_allowlisted "$ip"; then
+      printf 'Skipped protected (loopback/allowlist): %s\n' "$ip"
+      skipped=$((skipped + 1))
       continue
-    }
-    [[ "$ip" =~ ^[0-9A-Fa-f:.]+$ ]] || {
-      printf 'Skipped invalid IP: %s\n' "$ip" >&2
-      continue
-    }
-    if "$firewall" -C INPUT -s "$ip" -j DROP 2>/dev/null; then
-      printf 'Already blocked: %s\n' "$ip"
-    elif "$firewall" -A INPUT -s "$ip" -j DROP 2>/dev/null; then
+    fi
+    if apply_fw_ban_rule "$ip" perm; then
+      record_ban_entry "$ip" 0 "rejected-list"
       printf 'Blocked locally: %s\n' "$ip"
       blocked=$((blocked + 1))
     else
       printf 'Could not block: %s\n' "$ip" >&2
+      skipped=$((skipped + 1))
     fi
   done < "$MYUN_REJECTED_IPS_FILE"
-  log_scan "local firewall blocks added=$blocked"
-  printf 'Local blocks added: %s\n' "$blocked"
+  log_scan "local firewall blocks applied=$blocked skipped=$skipped"
+  printf 'Local blocks applied: %s (skipped: %s)\n' "$blocked" "$skipped"
   printf 'No traffic was sent to blocked addresses.\n'
 }
 
-lockdown() {
+shield_max() {
+  local firewall port allow_ports="${MYUN_ALLOW_PORTS:-}" available=0 failed=0
+  local -a ports_arr=()
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required for MYUN maximum firewall shield.\n' >&2
+    return 1
+  }
+  [[ "${MYUN_CONFIRM_SHIELD:-}" == YES ]] || {
+    printf 'Shield not applied. Set MYUN_CONFIRM_SHIELD=YES to confirm.\n' >&2
+    printf 'Tip: set MYUN_ALLOW_SSH=YES if you are connected over SSH, or MYUN_ALLOW_PORTS=80,443.\n' >&2
+    return 2
+  }
+  for firewall in iptables ip6tables; do
+    command -v "$firewall" >/dev/null 2>&1 || continue
+    available=$((available + 1))
+    ensure_myun_banlist_chain "$firewall" || { failed=1; continue; }
+    "$firewall" -N MYUN_SHIELD 2>/dev/null || true
+    "$firewall" -F MYUN_SHIELD || { failed=1; continue; }
+    # 1. Loopback always allowed
+    "$firewall" -A MYUN_SHIELD -i lo -j ACCEPT || { failed=1; continue; }
+    # 2. Enforce banlist BEFORE established so active attacker sessions are dropped immediately
+    "$firewall" -A MYUN_SHIELD -j MYUN_BANLIST || { failed=1; continue; }
+    # 3. Drop invalid packets (anti-evasion / anti-scan)
+    "$firewall" -A MYUN_SHIELD -m conntrack --ctstate INVALID -j DROP || { failed=1; continue; }
+    # 4. Drop malformed TCP flag scans (NULL, XMAS, SYN-FIN, SYN-RST, FIN-only, all-flags)
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ALL NONE -m limit --limit 5/min -j LOG --log-prefix "[MYUN-SCAN-NULL] " 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ALL NONE -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ALL ALL -m limit --limit 5/min -j LOG --log-prefix "[MYUN-SCAN-XMAS] " 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ALL ALL -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ALL FIN,URG,PSH -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags SYN,FIN SYN,FIN -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags SYN,RST SYN,RST -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags FIN,RST FIN,RST -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ACK,FIN FIN -j DROP 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -p tcp --tcp-flags ACK,URG URG -j DROP 2>/dev/null || true
+    # 5. Established / related traffic
+    "$firewall" -A MYUN_SHIELD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT || { failed=1; continue; }
+    # 6. Rate-limit ICMP (anti-ping-flood)
+    if [[ "$firewall" == iptables ]]; then
+      "$firewall" -A MYUN_SHIELD -p icmp --icmp-type echo-request -m limit --limit 2/s --limit-burst 6 -j ACCEPT 2>/dev/null || true
+    else
+      "$firewall" -A MYUN_SHIELD -p ipv6-icmp -m limit --limit 10/s --limit-burst 20 -j ACCEPT 2>/dev/null || true
+    fi
+    # 7. Optional rate-limited SSH (prevents remote lockout)
+    if [[ "${MYUN_ALLOW_SSH:-NO}" == YES ]]; then
+      if ! "$firewall" -A MYUN_SHIELD -p tcp --dport 22 -m conntrack --ctstate NEW -m hashlimit --hashlimit-name "myun_ssh_${firewall}" --hashlimit-mode srcip --hashlimit-above 6/minute --hashlimit-burst 8 -j DROP 2>/dev/null; then
+        "$firewall" -A MYUN_SHIELD -p tcp --dport 22 -m conntrack --ctstate NEW -m limit --limit 6/min --limit-burst 8 -j ACCEPT 2>/dev/null || true
+      else
+        "$firewall" -A MYUN_SHIELD -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT 2>/dev/null || true
+      fi
+    fi
+    # 8. Optional explicitly allowed TCP ports (comma-separated)
+    if [[ -n "$allow_ports" ]]; then
+      IFS=',' read -r -a ports_arr <<< "$allow_ports"
+      for port in "${ports_arr[@]}"; do
+        port="${port//[[:space:]]/}"
+        validate_port "$port" || { printf '[WARN] Ignored invalid allowed port: %s\n' "$port" >&2; continue; }
+        "$firewall" -A MYUN_SHIELD -p tcp --dport "$port" -m conntrack --ctstate NEW -m limit --limit 30/s --limit-burst 60 -j ACCEPT 2>/dev/null || true
+      done
+    fi
+    # 9. Rate-limited log and default DROP
+    "$firewall" -A MYUN_SHIELD -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "[MYUN-SHIELD-DROP] " --log-level 4 2>/dev/null || true
+    "$firewall" -A MYUN_SHIELD -j DROP || { failed=1; continue; }
+    "$firewall" -C INPUT -j MYUN_SHIELD 2>/dev/null || "$firewall" -I INPUT 1 -j MYUN_SHIELD || { failed=1; continue; }
+    printf '[OK] MYUN_SHIELD active with %s (anti-scan, ban-first, invalid-drop, rate-limit).\n' "$firewall"
+  done
+  if (( available == 0 )); then
+    printf 'No iptables/ip6tables command available.\n' >&2
+    return 1
+  fi
+  if (( failed != 0 )); then
+    printf '[ERROR] Shield setup encountered errors; inspect firewall rules.\n' >&2
+    return 1
+  fi
+  log_scan "shield-max applied allow_ssh=${MYUN_ALLOW_SSH:-NO} allow_ports=${allow_ports:-none}"
+  printf 'To remove: sudo %s --remove-shield-max\n' "${0##*/}"
+}
+
+remove_shield_max() {
   local firewall
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to remove MYUN_SHIELD.\n' >&2
+    return 1
+  }
+  for firewall in iptables ip6tables; do
+    command -v "$firewall" >/dev/null 2>&1 || continue
+    while "$firewall" -C INPUT -j MYUN_SHIELD 2>/dev/null; do
+      "$firewall" -D INPUT -j MYUN_SHIELD || break
+    done
+    "$firewall" -F MYUN_SHIELD 2>/dev/null || true
+    "$firewall" -X MYUN_SHIELD 2>/dev/null || true
+    printf '[OK] MYUN_SHIELD removed with %s.\n' "$firewall"
+  done
+  log_scan 'shield-max removed'
+}
+
+harden_kernel() {
+  local line key val applied=0 skipped=0
+  local -a settings=(
+    'net.ipv4.tcp_syncookies=1'
+    'net.ipv4.tcp_max_syn_backlog=4096'
+    'net.ipv4.tcp_synack_retries=2'
+    'net.ipv4.tcp_rfc1337=1'
+    'net.ipv4.conf.all.rp_filter=1'
+    'net.ipv4.conf.default.rp_filter=1'
+    'net.ipv4.conf.all.accept_redirects=0'
+    'net.ipv4.conf.default.accept_redirects=0'
+    'net.ipv4.conf.all.secure_redirects=0'
+    'net.ipv4.conf.default.secure_redirects=0'
+    'net.ipv4.conf.all.send_redirects=0'
+    'net.ipv4.conf.default.send_redirects=0'
+    'net.ipv4.conf.all.accept_source_route=0'
+    'net.ipv4.conf.default.accept_source_route=0'
+    'net.ipv4.conf.all.log_martians=1'
+    'net.ipv4.icmp_echo_ignore_broadcasts=1'
+    'net.ipv4.icmp_ignore_bogus_error_responses=1'
+    'net.ipv6.conf.all.accept_redirects=0'
+    'net.ipv6.conf.default.accept_redirects=0'
+    'net.ipv6.conf.all.accept_source_route=0'
+    'net.ipv6.conf.default.accept_source_route=0'
+    'kernel.randomize_va_space=2'
+    'kernel.dmesg_restrict=1'
+    'kernel.kptr_restrict=2'
+    'kernel.yama.ptrace_scope=1'
+    'kernel.unprivileged_bpf_disabled=1'
+    'net.core.bpf_jit_harden=2'
+    'kernel.kexec_load_disabled=1'
+    'fs.protected_hardlinks=1'
+    'fs.protected_symlinks=1'
+    'fs.protected_fifos=2'
+    'fs.protected_regular=2'
+    'fs.suid_dumpable=0'
+  )
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required for kernel hardening.\n' >&2
+    return 1
+  }
+  [[ "${MYUN_CONFIRM_HARDEN:-}" == YES ]] || {
+    printf 'Kernel hardening not applied. Set MYUN_CONFIRM_HARDEN=YES to confirm.\n' >&2
+    return 2
+  }
+  if [[ -f "$MYUN_SYSCTL_FILE" ]]; then
+    cp -a -- "$MYUN_SYSCTL_FILE" "${MYUN_SYSCTL_FILE}.bak.$(date +%Y%m%d%H%M%S)"
+  fi
+  mkdir -p "$(dirname "$MYUN_SYSCTL_FILE")"
+  {
+    printf '# Generated by MYUN defensive hardening (%s)\n' "$(date -Iseconds 2>/dev/null || date)"
+    for line in "${settings[@]}"; do
+      printf '%s\n' "$line"
+    done
+  } > "$MYUN_SYSCTL_FILE"
+  chmod 644 "$MYUN_SYSCTL_FILE"
+  for line in "${settings[@]}"; do
+    key="${line%%=*}"
+    val="${line#*=}"
+    if sysctl -w "$key=$val" >/dev/null 2>&1; then
+      applied=$((applied + 1))
+    else
+      skipped=$((skipped + 1))
+    fi
+  done
+  log_scan "harden-kernel file=$MYUN_SYSCTL_FILE applied=$applied skipped=$skipped"
+  printf '[OK] Kernel hardening written to %s (applied=%s, unsupported/skipped=%s).\n' "$MYUN_SYSCTL_FILE" "$applied" "$skipped"
+  printf 'Note: kexec_load_disabled stays set until reboot. Revert config with: sudo %s --revert-kernel-hardening\n' "${0##*/}"
+}
+
+revert_kernel_hardening() {
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to revert kernel hardening.\n' >&2
+    return 1
+  }
+  if [[ -f "$MYUN_SYSCTL_FILE" ]]; then
+    rm -f -- "$MYUN_SYSCTL_FILE"
+    sysctl --system >/dev/null 2>&1 || true
+    log_scan "revert-kernel-hardening removed=$MYUN_SYSCTL_FILE"
+    printf '[OK] Removed %s and reloaded system sysctl defaults.\n' "$MYUN_SYSCTL_FILE"
+  else
+    printf '[INFO] No MYUN sysctl file found at %s.\n' "$MYUN_SYSCTL_FILE"
+  fi
+}
+
+listening_audit() {
+  printf 'Local listening TCP/UDP socket audit (read-only)\n'
+  if command -v ss >/dev/null 2>&1; then
+    ss -H -lntup 2>/dev/null || ss -lntu 2>/dev/null || printf '[INFO] Could not read listening sockets.\n'
+  elif command -v netstat >/dev/null 2>&1; then
+    netstat -lntup 2>/dev/null || netstat -lntu 2>/dev/null
+  else
+    printf '[INFO] Neither ss nor netstat is available.\n'
+  fi
+  printf '\n[Risky well-known ports check (local listeners only)]\n'
+  if command -v ss >/dev/null 2>&1; then
+    ss -H -lntu 2>/dev/null | awk '$5 ~ /:(21|23|445|135|137|138|139|3389|5900|5985|5986|4444|1337|31337|6666|12345)$/ { print "[REVIEW] " $0 }' || true
+  fi
+  log_scan 'listening-audit read-only'
+}
+
+block_port() {
+  local port="${1:-}" fw proto available=0
+  validate_port "$port" || {
+    printf 'Usage: MYUN_CONFIRM_BLOCK_PORT=YES sudo %s --block-port PORT (1-65535)\n' "${0##*/}" >&2
+    return 2
+  }
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to block a port locally.\n' >&2
+    return 1
+  }
+  [[ "${MYUN_CONFIRM_BLOCK_PORT:-}" == YES ]] || {
+    printf 'Refusing port block without confirmation. Set MYUN_CONFIRM_BLOCK_PORT=YES.\n' >&2
+    return 2
+  }
+  for fw in iptables ip6tables; do
+    command -v "$fw" >/dev/null 2>&1 || continue
+    available=$((available + 1))
+    "$fw" -N MYUN_PORTBLOCK 2>/dev/null || true
+    "$fw" -C INPUT -j MYUN_PORTBLOCK 2>/dev/null || "$fw" -I INPUT 1 -j MYUN_PORTBLOCK || return 1
+    for proto in tcp udp; do
+      "$fw" -C MYUN_PORTBLOCK -p "$proto" --dport "$port" -j DROP 2>/dev/null || \
+        "$fw" -A MYUN_PORTBLOCK -p "$proto" --dport "$port" -j DROP || return 1
+    done
+    printf '[OK] Blocked inbound TCP/UDP port %s with %s.\n' "$port" "$fw"
+  done
+  (( available > 0 )) || { printf 'No iptables/ip6tables command available.\n' >&2; return 1; }
+  mkdir -p "$(dirname "$MYUN_PORTBLOCK_FILE")"
+  touch "$MYUN_PORTBLOCK_FILE"
+  grep -Fqx -- "$port" "$MYUN_PORTBLOCK_FILE" 2>/dev/null || printf '%s\n' "$port" >> "$MYUN_PORTBLOCK_FILE"
+  log_scan "block-port port=$port"
+}
+
+unblock_port() {
+  local port="${1:-}" fw proto tmp
+  validate_port "$port" || {
+    printf 'Usage: sudo %s --unblock-port PORT (1-65535)\n' "${0##*/}" >&2
+    return 2
+  }
+  [[ $EUID -eq 0 ]] || {
+    printf 'Root privileges are required to unblock a port.\n' >&2
+    return 1
+  }
+  for fw in iptables ip6tables; do
+    command -v "$fw" >/dev/null 2>&1 || continue
+    for proto in tcp udp; do
+      while "$fw" -C MYUN_PORTBLOCK -p "$proto" --dport "$port" -j DROP 2>/dev/null; do
+        "$fw" -D MYUN_PORTBLOCK -p "$proto" --dport "$port" -j DROP || break
+      done
+    done
+  done
+  if [[ -f "$MYUN_PORTBLOCK_FILE" ]]; then
+    tmp="$(mktemp)" && awk -v p="$port" '$0 != p' "$MYUN_PORTBLOCK_FILE" > "$tmp" && mv "$tmp" "$MYUN_PORTBLOCK_FILE"
+  fi
+  log_scan "unblock-port port=$port"
+  printf '[OK] Unblocked port %s from MYUN_PORTBLOCK.\n' "$port"
+}
+
+baseline_init() {
+  local target="${1:-/etc}" count
+  [[ -d "$target" ]] || { printf '[ERROR] Directory not found: %s\n' "$target" >&2; return 2; }
+  command -v sha256sum >/dev/null 2>&1 || { printf '[ERROR] sha256sum unavailable.\n' >&2; return 1; }
+  mkdir -p "$(dirname "$MYUN_BASELINE_FILE")"
+  printf 'Creating SHA-256 integrity baseline for: %s\n' "$target"
+  find "$target" -xdev -type f -readable -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum > "$MYUN_BASELINE_FILE"
+  chmod 600 "$MYUN_BASELINE_FILE"
+  count="$(wc -l < "$MYUN_BASELINE_FILE" | tr -d ' ')"
+  log_scan "baseline-init target=$target files=$count manifest=$MYUN_BASELINE_FILE"
+  printf '[OK] Baseline saved: %s (%s files hashed).\n' "$MYUN_BASELINE_FILE" "$count"
+}
+
+baseline_check() {
+  local output failed=0
+  [[ -f "$MYUN_BASELINE_FILE" ]] || {
+    printf 'No baseline found at %s. Run --baseline-init [DIR] first.\n' "$MYUN_BASELINE_FILE" >&2
+    return 2
+  }
+  command -v sha256sum >/dev/null 2>&1 || { printf '[ERROR] sha256sum unavailable.\n' >&2; return 1; }
+  printf 'Checking file integrity against baseline: %s\n' "$MYUN_BASELINE_FILE"
+  if output="$(sha256sum -c --quiet "$MYUN_BASELINE_FILE" 2>&1)"; then
+    printf '[OK] All baseline files match their recorded SHA-256 checksums.\n'
+  else
+    failed=1
+    printf '[ALERT] Integrity mismatch / missing files detected:\n%s\n' "$output"
+  fi
+  log_scan "baseline-check status=$([[ $failed -eq 0 ]] && echo clean || echo modified)"
+  return "$failed"
+}
+
+canary_init() {
+  local f name
+  command -v sha256sum >/dev/null 2>&1 || { printf '[ERROR] sha256sum unavailable.\n' >&2; return 1; }
+  mkdir -p "$MYUN_CANARY_DIR" "$(dirname "$MYUN_CANARY_MANIFEST")"
+  for name in integrity-canary.dat notes-backup.txt ledger-sample.csv config-marker.json; do
+    f="$MYUN_CANARY_DIR/$name"
+    printf 'MYUN defensive integrity canary (%s); created=%s; token=%s\n' \
+      "$name" "$(date -Iseconds 2>/dev/null || date)" "$(head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n')" > "$f"
+    chmod 600 "$f"
+  done
+  sha256sum "$MYUN_CANARY_DIR"/* > "$MYUN_CANARY_MANIFEST"
+  chmod 600 "$MYUN_CANARY_MANIFEST"
+  log_scan "canary-init dir=$MYUN_CANARY_DIR files=4"
+  printf '[OK] Ransomware canary files initialized in %s\n' "$MYUN_CANARY_DIR"
+  printf '[OK] Checksums stored in %s\n' "$MYUN_CANARY_MANIFEST"
+}
+
+canary_check() {
+  local output
+  [[ -f "$MYUN_CANARY_MANIFEST" ]] || {
+    printf 'No canary manifest found. Run --canary-init first.\n' >&2
+    return 2
+  }
+  command -v sha256sum >/dev/null 2>&1 || { printf '[ERROR] sha256sum unavailable.\n' >&2; return 1; }
+  if output="$(sha256sum -c --quiet "$MYUN_CANARY_MANIFEST" 2>&1)"; then
+    printf '[OK] All canary files are intact (no encryption/tampering detected).\n'
+    log_scan 'canary-check status=intact'
+    return 0
+  else
+    printf '[ALERT] CANARY TAMPERING DETECTED:\n%s\n' "$output"
+    log_scan 'canary-check status=ALERT_TAMPERED'
+    return 1
+  fi
+}
+
+forensics_snapshot() {
+  local ts out hash_val
+  ts="$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$MYUN_FORENSICS_DIR"
+  out="$MYUN_FORENSICS_DIR/forensics-$ts.txt"
+  {
+    printf '=== MYUN INCIDENT FORENSICS SNAPSHOT (%s) ===\n' "$(date -Iseconds 2>/dev/null || date)"
+    printf 'Host: %s | User: %s | UID: %s\n' "$(hostname 2>/dev/null || echo unknown)" "$(whoami 2>/dev/null || echo unknown)" "$EUID"
+    printf 'Kernel: %s\n' "$(uname -a 2>/dev/null || echo unknown)"
+    printf '\n--- [Listening sockets] ---\n'
+    (command -v ss >/dev/null 2>&1 && ss -lntup 2>/dev/null) || printf 'ss unavailable\n'
+    printf '\n--- [Active connections] ---\n'
+    (command -v ss >/dev/null 2>&1 && ss -tunp 2>/dev/null) || printf 'ss unavailable\n'
+    printf '\n--- [Neighbor / ARP table] ---\n'
+    (command -v ip >/dev/null 2>&1 && ip neigh 2>/dev/null) || printf 'ip unavailable\n'
+    printf '\n--- [Routes] ---\n'
+    (command -v ip >/dev/null 2>&1 && ip route 2>/dev/null) || printf 'ip unavailable\n'
+    printf '\n--- [Processes] ---\n'
+    ps auxf 2>/dev/null || ps -ef 2>/dev/null || true
+    printf '\n--- [Loaded kernel modules] ---\n'
+    (command -v lsmod >/dev/null 2>&1 && lsmod 2>/dev/null) || printf 'lsmod unavailable\n'
+    printf '\n--- [Files modified in /tmp /var/tmp /dev/shm (last 24h)] ---\n'
+    find /tmp /var/tmp /dev/shm -maxdepth 3 -mtime -1 -ls 2>/dev/null | head -n 100 || true
+    printf '\n--- [Firewall snapshot] ---\n'
+    (command -v nft >/dev/null 2>&1 && nft list ruleset 2>/dev/null) || true
+    (command -v iptables >/dev/null 2>&1 && iptables -S 2>/dev/null) || true
+    (command -v ip6tables >/dev/null 2>&1 && ip6tables -S 2>/dev/null) || true
+    printf '\n--- [Recent SSH/auth failures] ---\n'
+    (command -v journalctl >/dev/null 2>&1 && journalctl --since "24 hours ago" -u ssh -u sshd --no-pager 2>/dev/null | grep -E 'Failed|Invalid|failure|BREAK-IN' | tail -n 80) || true
+  } > "$out"
+  chmod 600 "$out"
+  if command -v sha256sum >/dev/null 2>&1; then
+    hash_val="$(sha256sum "$out" | awk '{print $1}')"
+    printf '%s  %s\n' "$hash_val" "$out" > "$out.sha256"
+    chmod 600 "$out.sha256"
+    printf '[OK] Forensics snapshot saved: %s\n[OK] SHA-256: %s\n' "$out" "$hash_val"
+  else
+    printf '[OK] Forensics snapshot saved: %s\n' "$out"
+  fi
+  log_scan "forensics-snapshot file=$out"
+}
+
+process_audit() {
+  local proc pid exe cmd preload count=0
+  printf 'Local suspicious process audit (read-only)\n'
+  for proc in /proc/[0-9]*; do
+    [[ -d "$proc" ]] || continue
+    pid="${proc##*/}"
+    exe="$(readlink -- "$proc/exe" 2>/dev/null || true)"
+    if [[ "$exe" == /tmp/* || "$exe" == /dev/shm/* || "$exe" == /var/tmp/* || "$exe" == *" (deleted)" ]]; then
+      cmd="$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null | head -c 160 || true)"
+      printf '[REVIEW] pid=%s exe=%s cmd=%s\n' "$pid" "$exe" "$cmd"
+      count=$((count + 1))
+    fi
+    if [[ -r "$proc/environ" ]]; then
+      preload="$({ tr '\0' '\n' < "$proc/environ" | grep '^LD_PRELOAD='; } 2>/dev/null || true)"
+      if [[ -n "$preload" ]]; then
+        printf '[REVIEW] pid=%s has %s (exe=%s)\n' "$pid" "$preload" "${exe:-unknown}"
+        count=$((count + 1))
+      fi
+    fi
+  done
+  printf 'Process review items: %s\n' "$count"
+  log_scan "process-audit review_items=$count read-only"
+}
+
+dns_audit() {
+  printf 'Local DNS and hosts integrity audit (read-only)\n'
+  printf '\n[/etc/resolv.conf]\n'
+  if [[ -r /etc/resolv.conf ]]; then
+    grep -Ev '^[[:space:]]*(#|$)' /etc/resolv.conf || printf 'Empty resolv.conf\n'
+  else
+    printf '[INFO] /etc/resolv.conf unreadable\n'
+  fi
+  printf '\n[/etc/hosts non-default entries]\n'
+  if [[ -r /etc/hosts ]]; then
+    grep -Ev '^[[:space:]]*(#|$|127\.0\.[01]\.1[[:space:]]+|::1[[:space:]]+|fe00::|ff00::|ff02::)' /etc/hosts || printf '[OK] No unusual /etc/hosts overrides.\n'
+  else
+    printf '[INFO] /etc/hosts unreadable\n'
+  fi
+  log_scan 'dns-audit read-only'
+}
+
+generate_fail2ban() {
+  local out="${XDG_CONFIG_HOME:-${HOME:-/tmp}/.config}/myun/fail2ban-jail.local"
+  mkdir -p "$(dirname "$out")"
+  cat <<'F2B_EOF' > "$out"
+# MYUN Defensive Fail2ban template (review before copying to /etc/fail2ban/jail.local)
+[DEFAULT]
+bantime = 1h
+findtime = 10m
+maxretry = 5
+bantime.increment = true
+bantime.factor = 2
+bantime.maxtime = 4w
+ignoreip = 127.0.0.1/8 ::1
+
+[sshd]
+enabled = true
+port = ssh
+backend = systemd
+maxretry = 4
+bantime = 24h
+
+[recidive]
+enabled = true
+logpath = /var/log/fail2ban.log
+bantime = 1w
+findtime = 1d
+maxretry = 3
+F2B_EOF
+  chmod 600 "$out"
+  printf '[OK] Valid Fail2ban template generated: %s\n' "$out"
+  printf 'Review ignoreip and ports, then install manually with: sudo cp "%s" /etc/fail2ban/jail.local && sudo systemctl restart fail2ban\n' "$out"
+  log_scan "generate-fail2ban file=$out"
+}
+
+defense_status() {
+  local fw chain ban_count=0 canary_state="not initialized" base_state="not initialized"
+  printf '=== MYUN DEFENSE STATUS ===\n'
+  if [[ -f "$MYUN_BANS_FILE" ]]; then
+    ban_count="$(awk 'NF>0 {c++} END {print c+0}' "$MYUN_BANS_FILE")"
+  fi
+  printf 'Recorded bans: %s (%s)\n' "$ban_count" "$MYUN_BANS_FILE"
+  if [[ -f "$MYUN_CANARY_MANIFEST" ]]; then
+    if command -v sha256sum >/dev/null 2>&1 && sha256sum -c --quiet "$MYUN_CANARY_MANIFEST" >/dev/null 2>&1; then
+      canary_state="INTACT"
+    else
+      canary_state="ALERT (modified/missing)"
+    fi
+  fi
+  printf 'Ransomware canaries: %s\n' "$canary_state"
+  [[ -f "$MYUN_BASELINE_FILE" ]] && base_state="present ($(wc -l < "$MYUN_BASELINE_FILE" | tr -d ' ') files)"
+  printf 'Integrity baseline: %s\n' "$base_state"
+  printf 'Kernel hardening file: %s\n' "$([[ -f "$MYUN_SYSCTL_FILE" ]] && echo present || echo absent)"
+  printf '\n[Active MYUN firewall chains]\n'
+  for fw in iptables ip6tables; do
+    command -v "$fw" >/dev/null 2>&1 || continue
+    for chain in MYUN_SHIELD MYUN_BANLIST MYUN_BANLIST_OUT MYUN_PORTBLOCK MYUN_LOCKDOWN MYUN_EMERGENCY_IN; do
+      if "$fw" -S "$chain" >/dev/null 2>&1; then
+        printf '[ACTIVE] %s:%s\n' "$fw" "$chain"
+      fi
+    done
+  done
+  if command -v nft >/dev/null 2>&1 && nft list table inet myun_guard >/dev/null 2>&1; then
+    printf '[ACTIVE] nftables: inet myun_guard\n'
+  fi
+  printf '\n[Key kernel protections]\n'
+  if command -v sysctl >/dev/null 2>&1; then
+    sysctl kernel.randomize_va_space kernel.kptr_restrict kernel.dmesg_restrict kernel.yama.ptrace_scope net.ipv4.tcp_syncookies net.ipv4.conf.all.rp_filter fs.protected_hardlinks fs.protected_symlinks 2>/dev/null || true
+  fi
+}
+
+lockdown() {
+  local firewall failed=0 available=0
   [[ $EUID -eq 0 ]] || {
     printf 'Root privileges are required for local lockdown.\n' >&2
     return 1
@@ -1539,14 +2442,21 @@ lockdown() {
       printf 'Skipped %s: command unavailable.\n' "$firewall" >&2
       continue
     }
+    available=$((available + 1))
     "$firewall" -N MYUN_LOCKDOWN 2>/dev/null || true
-    "$firewall" -F MYUN_LOCKDOWN
-    "$firewall" -A MYUN_LOCKDOWN -i lo -j ACCEPT
-    "$firewall" -A MYUN_LOCKDOWN -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-    "$firewall" -A MYUN_LOCKDOWN -j DROP
-    "$firewall" -C INPUT -j MYUN_LOCKDOWN 2>/dev/null || "$firewall" -I INPUT 1 -j MYUN_LOCKDOWN
+    "$firewall" -F MYUN_LOCKDOWN || { failed=1; continue; }
+    "$firewall" -A MYUN_LOCKDOWN -i lo -j ACCEPT || { failed=1; continue; }
+    "$firewall" -A MYUN_LOCKDOWN -m conntrack --ctstate INVALID -j DROP || true
+    "$firewall" -A MYUN_LOCKDOWN -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT || { failed=1; continue; }
+    "$firewall" -A MYUN_LOCKDOWN -m limit --limit 5/min --limit-burst 10 -j LOG --log-prefix "[MYUN-LOCKDOWN] " --log-level 4 2>/dev/null || true
+    "$firewall" -A MYUN_LOCKDOWN -j DROP || { failed=1; continue; }
+    "$firewall" -C INPUT -j MYUN_LOCKDOWN 2>/dev/null || "$firewall" -I INPUT 1 -j MYUN_LOCKDOWN || { failed=1; continue; }
     printf 'Local lockdown applied with %s.\n' "$firewall"
   done
+  (( available > 0 && failed == 0 )) || {
+    printf '[ERROR] Lockdown incomplete; check firewall state.\n' >&2
+    return 1
+  }
   log_scan 'local lockdown applied; new inbound connections denied'
   printf 'New inbound connections are denied locally; loopback and established traffic remain allowed.\n'
 }
@@ -1710,10 +2620,12 @@ unlock() {
 
 auto_defend() {
   printf '[AUTO DEFENSE: LOCAL ONLY]\n'
-  printf 'Detected addresses are not automatically treated as attackers.\n'
+  printf 'Detected addresses are not automatically treated as attackers without auth-failure evidence.\n'
   ip_scan
-  printf '\nApplying only pre-approved denylist entries...\n'
+  printf '\nApplying pre-approved denylist entries...\n'
   block_rejected_ips
+  printf '\nAnalyzing auth-log brute-force candidates...\n'
+  auto_ban "$MYUN_BAN_THRESHOLD"
 }
 
 is_android_without_root() {
@@ -1811,6 +2723,7 @@ show_scan_status() {
 }
 
 log_scan() {
+  mkdir -p "$(dirname "$MYUN_LOG")" 2>/dev/null || true
   printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$MYUN_LOG"
 }
 
@@ -1874,18 +2787,38 @@ show_logs() {
 }
 
 interactive_menu() {
-  local choice confirm root device selected=0 total=17 item idx
+  local choice confirm root device target_ip target_dur target_port selected=0 total num_choice
   local cyan='' green='' yellow='' red='' white='' reset=''
   local -a labels=(
+    'Status obrony MYUN'
     'Skan systemu (jednorazowy)'
-    'Audyt bezpieczeństwa'
+    'Audyt bezpieczeństwa (kernel/SSH/FW)'
     'Audyt autostartu'
     'Sprawdź logi logowania SSH'
     'Audyt lokalnej zapory i usług'
+    'Audyt portów nasłuchujących'
+    'Audyt podejrzanych procesów'
+    'Audyt DNS i /etc/hosts'
     'Skan adresów IP'
     'Audyt plików SUID/SGID'
     'Audyt boot / firmware / pakietów'
     'Pełny audyt: jądro -> root -> dyski'
+    'Zrzut dowodowy (Forensics)'
+    'Lista aktywnych banów'
+    'Auto-ban brute-force SSH'
+    'Zbanuj IP / podsieć CIDR'
+    'Odbanuj IP / podsieć CIDR'
+    'Zablokuj port przychodzący'
+    'Odblokuj port'
+    'Aktywuj tarczę MAX (anti-scan/limit)'
+    'Usuń tarczę MAX (MYUN_SHIELD)'
+    'Utwardź jądro (sysctl 99-myun)'
+    'Cofnij utwardzenie jądra'
+    'Utwórz bazę integralności SHA-256'
+    'Sprawdź integralność plików'
+    'Utwórz pułapki canary (ransomware)'
+    'Sprawdź pułapki canary'
+    'Wygeneruj szablon Fail2ban'
     'Skan odmontowanej partycji'
     'Naprawa odmontowanej partycji'
     'Instrukcja bezpiecznej naprawy'
@@ -1896,24 +2829,45 @@ interactive_menu() {
     'Skan bezpieczeństwa macOS'
   )
   local -a details=(
+    'Podsumowanie łańcuchów zapory, banów, canary i sysctl.'
     'Przeprowadza szybki, jednorazowy przegląd stanu systemu.'
-    'Sprawdza ważne pliki, SSH, firewall i aktualizacje pakietów.'
+    'Sprawdza ważne pliki, SSH, firewall, sysctl i aktualizacje.'
     'Kontroluje wpisy autostartu i ich uprawnienia.'
     'Przegląda lokalne logi uwierzytelniania SSH.'
-    'Dla firewalla i nasłuchujących usług w trybie tylko-do-odczytu.'
+    'Dla firewalla i nasłuchujących usług (tylko do odczytu).'
+    'Wykrywa ryzykowne otwarte porty lokalne.'
+    'Sprawdza /tmp, /dev/shm, deleted exe i LD_PRELOAD.'
+    'Sprawdza /etc/resolv.conf i wpisy /etc/hosts.'
     'Analizuje aktywne połączenia i klasyfikuje adresy IP.'
-    'Szukuje plików z bitami zapisu, SUID i SGID.'
+    'Szuka plików z bitami zapisu, SUID i SGID.'
     'Weryfikuje Boot, firmware i pakiety systemowe.'
     'Pełna kontrola jądra, roota i dysków bez modyfikacji.'
+    'Zapisuje raport dowodowy z sumą SHA-256.'
+    'Pokazuje lokalne bany i liczniki zablokowanych pakietów.'
+    'Wykrywa i opcjonalnie banuje źródła brute-force SSH.'
+    'Lokalna blokada IP/CIDR w zaporze (z ochroną allowlisty).'
+    'Usuwa lokalnego bana IP/CIDR z zapory.'
+    'Blokuje przychodzący TCP/UDP na wskazanym porcie.'
+    'Usuwa blokadę portu utworzoną przez MYUN.'
+    'Anti-scan, drop INVALID, ban-first i rate-limiting.'
+    'Usuwa tylko łańcuch MYUN_SHIELD.'
+    'Zapisuje i stosuje /etc/sysctl.d/99-myun-hardening.conf.'
+    'Usuwa plik 99-myun-hardening.conf i przeładowuje sysctl.'
+    'Tworzy bazę sum SHA-256 wybranego katalogu.'
+    'Wykrywa nadpisane/zmienione/usunięte pliki.'
+    'Tworzy pliki-przynęty do wykrywania szyfrowania.'
+    'Sprawdza sumy SHA-256 plików-przynęt.'
+    'Zapisuje poprawny szablon konfiguracji Fail2ban.'
     'Czyta wyłącznie wskazaną, odmontowaną partycję.'
     'Wymaga potwierdzenia; naprawia tylko odmontowaną partycję.'
     'Pokazuje bezpieczną procedurę naprawy i ostrzeżenia.'
-    'Zabezpiecza lokalny system przed nowymi połączeniami przychodzącymi.'
+    'Blokuje nowe połączenia przychodzące lokalnie.'
     'Usuwa tylko reguły izolacji utworzone przez MYUN.'
     'Wyświetla najświeższe wpisy z logu bezpieczeństwa.'
-    'Odczytuje wersję, poprawkę, SELinux i stan debugowania USB.'
+    'Odczytuje wersję, poprawkę, SELinux i debugowanie USB.'
     'Sprawdza lokalnie FileVault, SIP, Gatekeeper i zaporę macOS.'
   )
+  total="${#labels[@]}"
 
   if [[ ! -t 0 || ! -t 1 ]]; then
     printf 'This TUI requires an interactive terminal. Use --scan-once or --status in non-interactive mode.\n' >&2
@@ -1933,24 +2887,24 @@ interactive_menu() {
     local idx label_text
     printf '\033[2J\033[H'
     printf '%b=========================================%b\n' "$cyan" "$reset"
-    printf '%b         MYUN SECURITY CONSOLE         %b\n' "$cyan" "$reset"
+    printf '%b    MYUN DEFENSIVE SECURITY CONSOLE      %b\n' "$cyan" "$reset"
     printf '%b=========================================%b\n' "$cyan" "$reset"
-    printf '%b [↑/↓] wybór   [Enter] uruchom   [q] wyjście   [h/j/k/l] nawigacja %b\n\n' "$white" "$reset"
+    printf '%b [↑/↓] wybór  [Enter] uruchom  [n] numer (1-%d)  [q] wyjście %b\n\n' "$white" "$total" "$reset"
 
-    printf '%b%-36s%b │ %s\n' "$white" 'POLECENIE' "$reset" 'OPIS'
-    printf '%b----------------------------------------┼----------------------------------------%b\n' "$cyan" "$reset"
+    printf '%b%-42s%b │ %s\n' "$white" 'POLECENIE' "$reset" 'OPIS'
+    printf '%b------------------------------------------┼----------------------------------------%b\n' "$cyan" "$reset"
 
     for idx in "${!labels[@]}"; do
       label_text=$(printf '%2d %s' "$((idx + 1))" "${labels[idx]}")
       if (( idx == selected )); then
-        printf '%b> %b%-36s%b │ %b%s%b\n' "$green" "$green" "${label_text}" "$reset" "$yellow" "${details[idx]}" "$reset"
+        printf '%b> %b%-40s%b │ %b%s%b\n' "$green" "$green" "${label_text}" "$reset" "$yellow" "${details[idx]}" "$reset"
       else
-        printf '  %-36s │ %s\n' "${label_text}" "${details[idx]}"
+        printf '  %-40s │ %s\n' "${label_text}" "${details[idx]}"
       fi
     done
 
     printf '\n%b=========================================%b\n' "$cyan" "$reset"
-    printf '%b F1=logi   F2=status   F3=skan   Esc/Q=wyjście %b\n' "$yellow" "$reset"
+    printf '%b [g]=logi  [s]=status  [n]=skocz do numeru  [q]=wyjście %b\n' "$yellow" "$reset"
     printf '%b=========================================%b\n' "$cyan" "$reset"
   }
 
@@ -1973,15 +2927,22 @@ interactive_menu() {
         case "$choice" in
           '[A'|'k'|'K')
             (( selected > 0 )) && selected=$((selected - 1))
+            continue
             ;;
           '[B'|'j'|'J')
             (( selected < total - 1 )) && selected=$((selected + 1))
+            continue
             ;;
           '[D'|'h'|'H')
             (( selected > 0 )) && selected=$((selected - 1))
+            continue
             ;;
           '[C'|'l'|'L')
             (( selected < total - 1 )) && selected=$((selected + 1))
+            continue
+            ;;
+          *)
+            continue
             ;;
         esac
         ;;
@@ -1990,77 +2951,141 @@ interactive_menu() {
         ;;
       'j'|'J'|'l'|'L')
         (( selected < total - 1 )) && selected=$((selected + 1))
+        continue
         ;;
       'k'|'K'|'h'|'H')
         (( selected > 0 )) && selected=$((selected - 1))
+        continue
         ;;
-      '1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9'|'0')
-        case "$choice" in
-          '0')
-            return 0
-            ;;
-          *)
-            selected=$(( choice - 1 ))
-            if (( selected >= 0 && selected < total )); then
-              choice=$((selected + 1))
-            else
-              printf '%bNieznana opcja. Wybierz numer od 1 do 17.%b\n' "$yellow" "$reset"
-              sleep 1
-              continue
-            fi
-            ;;
-        esac
+      'n'|'N')
+        read -r -p "Numer polecenia (1-$total): " num_choice || return 0
+        if [[ "$num_choice" =~ ^[0-9]+$ ]] && (( num_choice >= 1 && num_choice <= total )); then
+          selected=$((num_choice - 1))
+          choice="$num_choice"
+        else
+          printf '%bNieznany numer.%b\n' "$yellow" "$reset"
+          sleep 1
+          continue
+        fi
         ;;
-      'f'|'F')
+      'g'|'G'|'f'|'F')
         show_logs
-        sleep 2
+        read -r -p "Naciśnij Enter... " choice || true
+        continue
+        ;;
+      's'|'S')
+        defense_status
+        read -r -p "Naciśnij Enter... " choice || true
+        continue
+        ;;
+      '1'|'2'|'3'|'4'|'5'|'6'|'7'|'8'|'9')
+        selected=$(( choice - 1 ))
+        ;;
+      '0')
+        return 0
         ;;
       *)
-        :
+        continue
         ;;
     esac
 
+    printf '\n'
     case "$choice" in
-      1)
-        scan_once
-        ;;
-      2)
-        security_check
-        ;;
-      3)
-        startup_audit
-        ;;
-      4)
-        intrusion_check
-        ;;
-      5)
-        firewall_audit
-        ;;
-      6)
-        ip_scan
-        ;;
-      7)
+      1) defense_status ;;
+      2) scan_once ;;
+      3) security_check ;;
+      4) startup_audit ;;
+      5) intrusion_check ;;
+      6) firewall_audit ;;
+      7) listening_audit ;;
+      8) process_audit ;;
+      9) dns_audit ;;
+      10) ip_scan ;;
+      11)
         read -r -p "Katalog do sprawdzenia [ / ]: " root || return 0
         vulnerability_scan "${root:-/}"
         ;;
-      8)
-        integrity_audit
+      12) integrity_audit ;;
+      13) system_audit ;;
+      14) forensics_snapshot ;;
+      15) list_bans ;;
+      16)
+        read -r -p "Próg nieudanych logowań [${MYUN_BAN_THRESHOLD}]: " target_dur || return 0
+        read -r -p "Zastosować bany? Wpisz APPLY albo Enter dla podglądu: " confirm || return 0
+        if [[ "$confirm" == APPLY ]]; then
+          MYUN_APPLY_AUTOBAN=YES auto_ban "${target_dur:-$MYUN_BAN_THRESHOLD}"
+        else
+          MYUN_APPLY_AUTOBAN=NO auto_ban "${target_dur:-$MYUN_BAN_THRESHOLD}"
+        fi
         ;;
-      9)
-        system_audit
+      17)
+        read -r -p "IP lub podsieć CIDR do zbanowania: " target_ip || return 0
+        read -r -p "Czas w sekundach lub perm [86400]: " target_dur || return 0
+        if [[ "$target_ip" == */* ]]; then
+          ban_subnet "$target_ip" "${target_dur:-86400}" "menu"
+        else
+          ban_ip "$target_ip" "${target_dur:-86400}" "menu"
+        fi
         ;;
-      10)
+      18)
+        read -r -p "IP lub podsieć CIDR do odbanowania: " target_ip || return 0
+        unban_ip "$target_ip"
+        ;;
+      19)
+        read -r -p "Port TCP/UDP do zablokowania (1-65535): " target_port || return 0
+        read -r -p "Wpisz BLOCK, aby potwierdzić: " confirm || return 0
+        if [[ "$confirm" == BLOCK ]]; then
+          MYUN_CONFIRM_BLOCK_PORT=YES block_port "$target_port"
+        else
+          printf 'Anulowano.\n'
+        fi
+        ;;
+      20)
+        read -r -p "Port TCP/UDP do odblokowania (1-65535): " target_port || return 0
+        unblock_port "$target_port"
+        ;;
+      21)
+        printf '%bWskazówka: podaj SSH jeśli łączysz się zdalnie.%b\n' "$yellow" "$reset"
+        read -r -p "Zezwolić na rate-limited SSH (port 22)? [y/N]: " confirm || return 0
+        read -r -p "Wpisz SHIELD, aby potwierdzić: " target_dur || return 0
+        if [[ "$target_dur" == SHIELD ]]; then
+          if [[ "$confirm" == y || "$confirm" == Y ]]; then
+            MYUN_CONFIRM_SHIELD=YES MYUN_ALLOW_SSH=YES shield_max
+          else
+            MYUN_CONFIRM_SHIELD=YES MYUN_ALLOW_SSH=NO shield_max
+          fi
+        else
+          printf 'Anulowano.\n'
+        fi
+        ;;
+      22) remove_shield_max ;;
+      23)
+        read -r -p "Wpisz HARDEN, aby zastosować sysctl 99-myun-hardening.conf: " confirm || return 0
+        if [[ "$confirm" == HARDEN ]]; then
+          MYUN_CONFIRM_HARDEN=YES harden_kernel
+        else
+          printf 'Anulowano.\n'
+        fi
+        ;;
+      24) revert_kernel_hardening ;;
+      25)
+        read -r -p "Katalog bazowy SHA-256 [/etc]: " root || return 0
+        baseline_init "${root:-/etc}"
+        ;;
+      26) baseline_check ;;
+      27) canary_init ;;
+      28) canary_check ;;
+      29) generate_fail2ban ;;
+      30)
         read -r -p "Odmontowana partycja do skanowania (np. /dev/sdb1): " device || return 0
         disk_scan "$device"
         ;;
-      11)
+      31)
         read -r -p "Odmontowana partycja do naprawy (np. /dev/sdb1): " device || return 0
         disk_repair "$device"
         ;;
-      12)
-        repair_guide
-        ;;
-      13)
+      32) repair_guide ;;
+      33)
         printf '%bUwaga: nowe połączenia SSH mogą zostać zablokowane.%b\n' "$red" "$reset"
         read -r -p "Wpisz dokładnie ISOLATE, aby potwierdzić: " confirm || return 0
         if [[ "$confirm" == ISOLATE ]]; then
@@ -2069,21 +3094,10 @@ interactive_menu() {
           printf 'Anulowano; zapora nie została zmieniona.\n'
         fi
         ;;
-      14)
-        remove_emergency_lockdown
-        ;;
-      15)
-        show_logs
-        ;;
-      16)
-        android_scan
-        ;;
-      17)
-        mac_scan
-        ;;
-      0)
-        return 0
-        ;;
+      34) remove_emergency_lockdown ;;
+      35) show_logs ;;
+      36) android_scan ;;
+      37) mac_scan ;;
     esac
 
     printf '\n'
@@ -2702,6 +3716,15 @@ TASK_LABELS = {
     "--integrity-audit": "Audyt integralności",
     "--intrusion-check": "Przegląd logowań",
     "--startup-audit": "Audyt autostartu",
+    "--listening-audit": "Audyt portów nasłuchujących",
+    "--process-audit": "Audyt podejrzanych procesów",
+    "--dns-audit": "Audyt DNS i hosts",
+    "--defense-status": "Status obrony MYUN",
+    "--forensics": "Zrzut dowodowy forensics",
+    "--bans": "Lista banów MYUN",
+    "--auto-ban": "Auto-ban brute-force SSH",
+    "--baseline-check": "Weryfikacja integralności SHA-256",
+    "--canary-check": "Weryfikacja pułapek canary",
     "--vuln-scan": "Audyt podatności",
     "--malware-audit": "Skan wskaźników RAT/trojanów/rootkitów",
     "--windows-scan": "Inwentaryzacja Windows",
@@ -2879,10 +3902,11 @@ MYUN_DASHBOARD_SERVER
 }
 
 usage() {
-  printf 'Usage: %s [--dashboard | --menu | --tui | --gtk | --scan | --scan-once | --windows-scan | --android-scan | --mac-scan | --device | --vuln-scan [ROOT] | --malware-audit | --disk-scan /dev/PARTITION | --disk-repair /dev/PARTITION | --repair-guide | --system-audit | --security-check | --integrity-audit | --intrusion-check | --startup-audit | --firewall-audit | --emergency-lockdown | --remove-emergency-lockdown | --ip-scan | --status | --auto-defend | --lockdown | --unlock | --block-rejected | --rejected-ips | --add-rejected-ip IP | --remove-rejected-ip IP | --exclusions | --add-exclusion PATH | --remove-exclusion PATH | --logs | --help | --legacy]\n' "${0##*/}"
+  printf 'Usage: %s [OPTION]\n' "${0##*/}"
   printf '  --dashboard    open the MYUN HTML dashboard (default when run without args)\n'
   printf '  --menu, --tui  open the colored interactive security menu\n'
-  printf '  --gtk          open the optional GTK 3 button interface (requires Python GTK bindings and a graphical session)\n'
+  printf '  --gtk          open the optional GTK 3 button interface\n'
+  printf '  --defense-status  show active shields, bans, canary, baseline and sysctl status\n'
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
   printf '  --windows-scan read-only Windows gateway and neighbor-cache inventory (PowerShell)\n'
@@ -2891,32 +3915,49 @@ usage() {
   printf '  --device       detect phone/Android or PC platform\n'
   printf '  --vuln-scan    read-only package and filesystem vulnerability audit\n'
   printf '  --malware-audit scan home files and current-user process indicators; ClamAV if installed\n'
-  printf '  --security-check read-only audit of sensitive files, SSH, firewall, and package updates\n'
+  printf '  --security-check read-only audit of sensitive files, SSH, firewall, sysctl and packages\n'
   printf '  --integrity-audit check local Secure Boot, TPM, boot mount, and package files\n'
   printf '  --system-audit  inspect kernel, boot, root filesystem and disks (read-only)\n'
   printf '  --repair-guide  show detected disks and safe manual recovery steps; makes no changes\n'
   printf '  --disk-scan /dev/PARTITION run a read-only filesystem scan on an unmounted partition\n'
-  printf '  --disk-repair /dev/PARTITION Linux-only read-only check, then confirmed interactive repair of unmounted ext/FAT; Windows volumes need CHKDSK\n'
+  printf '  --disk-repair /dev/PARTITION Linux-only read-only check, then confirmed interactive repair\n'
   printf '  --intrusion-check review local SSH authentication events; no network actions\n'
   printf '  --startup-audit inventory local startup entries and permissions (read-only)\n'
   printf '  --firewall-audit inspect local listening sockets and firewall rules (read-only)\n'
-  printf '  --emergency-lockdown deny new local inbound connections (explicit confirmation required)\n'
+  printf '  --listening-audit list local listening TCP/UDP sockets and risky ports\n'
+  printf '  --process-audit check processes running from temp/deleted paths or LD_PRELOAD\n'
+  printf '  --dns-audit    read-only check of /etc/resolv.conf and /etc/hosts overrides\n'
+  printf '  --forensics    save timestamped local incident evidence bundle + SHA-256\n'
+  printf '  --block-port PORT    block inbound TCP/UDP port (MYUN_CONFIRM_BLOCK_PORT=YES)\n'
+  printf '  --unblock-port PORT  unblock port from MYUN_PORTBLOCK\n'
+  printf '  --shield-max   activate MYUN_SHIELD (anti-scan, invalid-drop, ban-first, rate-limit; MYUN_CONFIRM_SHIELD=YES)\n'
+  printf '  --remove-shield-max remove only MYUN_SHIELD rules\n'
+  printf '  --harden-kernel apply /etc/sysctl.d/99-myun-hardening.conf (MYUN_CONFIRM_HARDEN=YES)\n'
+  printf '  --revert-kernel-hardening remove MYUN sysctl hardening file\n'
+  printf '  --ban-ip IP [SEC|perm] [REASON]   locally ban IP (allowlist & loopback protected)\n'
+  printf '  --ban-subnet CIDR [SEC|perm] [REASON] locally ban subnet (/8+ v4, /16+ v6)\n'
+  printf '  --unban IP_OR_CIDR    remove local ban from firewall and ban database\n'
+  printf '  --bans         show recorded bans and firewall packet counters\n'
+  printf '  --prune-bans   remove expired timed bans\n'
+  printf '  --flush-bans   clear all MYUN ban rules (MYUN_CONFIRM_FLUSH_BANS=YES)\n'
+  printf '  --auto-ban [THRESHOLD] detect SSH brute-force IPs (add MYUN_APPLY_AUTOBAN=YES to ban)\n'
+  printf '  --allowlist / --add-allow-ip IP / --remove-allow-ip IP\n'
+  printf '  --baseline-init [DIR] / --baseline-check  SHA-256 tamper/overwrite detection\n'
+  printf '  --canary-init / --canary-check            ransomware canary tripwire monitor\n'
+  printf '  --generate-fail2ban  create valid local fail2ban jail.local template\n'
+  printf '  --emergency-lockdown deny new local inbound connections (MYUN_CONFIRM_EMERGENCY_LOCKDOWN=YES)\n'
   printf '  --remove-emergency-lockdown remove only the emergency isolation rules\n'
   printf '  --ip-scan      list scanned, safe, rejected and unclassified IPs\n'
-  printf '  --status        show the latest scan state and counters\n'
-  printf '  --auto-defend  scan and locally block only pre-approved denylist IPs\n'
+  printf '  --status       show the latest scan state and counters\n'
+  printf '  --auto-defend  scan, block pre-approved denylist, and report brute-force candidates\n'
   printf '  --lockdown     deny new inbound connections on the local firewall\n'
   printf '  --unlock       remove only MYUN lockdown rules\n'
   printf '  --block-rejected apply local firewall DROP only for denylisted IPs\n'
-  printf '  --rejected-ips show the configured rejected IP list\n'
-  printf '  --add-rejected-ip IP    add an IP to the rejected list\n'
-  printf '  --remove-rejected-ip IP remove an IP from the rejected list\n'
-  printf '  --exclusions   show ignored absolute paths\n'
-  printf '  --add-exclusion PATH    add an absolute path to the exclusion list\n'
-  printf '  --remove-exclusion PATH remove an absolute path from the exclusion list\n'
+  printf '  --rejected-ips / --add-rejected-ip IP / --remove-rejected-ip IP\n'
+  printf '  --exclusions / --add-exclusion PATH / --remove-exclusion PATH\n'
   printf '  --logs         show recent scan logs\n'
   printf '  --help         show this help\n'
-  printf '  --legacy       keep legacy content available without running it\n'"scan_bootloader"
+  printf '  --legacy       keep legacy content available without running it\n'
 }
 case "${1:---dashboard}" in
   --dashboard)
@@ -2927,6 +3968,9 @@ case "${1:---dashboard}" in
     ;;
   --gtk)
     gtk_gui
+    ;;
+  --defense-status)
+    defense_status
     ;;
   --scan)
     while true; do
@@ -2981,6 +4025,83 @@ case "${1:---dashboard}" in
     ;;
   --firewall-audit)
     firewall_audit
+    ;;
+  --listening-audit)
+    listening_audit
+    ;;
+  --process-audit)
+    process_audit
+    ;;
+  --dns-audit)
+    dns_audit
+    ;;
+  --forensics)
+    forensics_snapshot
+    ;;
+  --block-port)
+    block_port "${2:-}"
+    ;;
+  --unblock-port)
+    unblock_port "${2:-}"
+    ;;
+  --shield-max)
+    shield_max
+    ;;
+  --remove-shield-max)
+    remove_shield_max
+    ;;
+  --harden-kernel)
+    harden_kernel
+    ;;
+  --revert-kernel-hardening)
+    revert_kernel_hardening
+    ;;
+  --ban-ip)
+    ban_ip "${2:-}" "${3:-perm}" "${4:-manual}"
+    ;;
+  --ban-subnet)
+    ban_subnet "${2:-}" "${3:-perm}" "${4:-subnet-ban}"
+    ;;
+  --unban)
+    unban_ip "${2:-}"
+    ;;
+  --bans)
+    list_bans
+    ;;
+  --prune-bans)
+    prune_bans
+    ;;
+  --flush-bans)
+    flush_bans
+    ;;
+  --auto-ban)
+    auto_ban "${2:-$MYUN_BAN_THRESHOLD}"
+    ;;
+  --allowlist)
+    show_allowlist
+    ;;
+  --add-allow-ip)
+    [[ -n "${2:-}" ]] || { usage >&2; exit 2; }
+    add_allow_ip "$2"
+    ;;
+  --remove-allow-ip)
+    [[ -n "${2:-}" ]] || { usage >&2; exit 2; }
+    remove_allow_ip "$2"
+    ;;
+  --baseline-init)
+    baseline_init "${2:-/etc}"
+    ;;
+  --baseline-check)
+    baseline_check
+    ;;
+  --canary-init)
+    canary_init
+    ;;
+  --canary-check)
+    canary_check
+    ;;
+  --generate-fail2ban)
+    generate_fail2ban
     ;;
   --emergency-lockdown)
     emergency_lockdown
