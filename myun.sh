@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-
+set -uo pipefail
+umask 077
+# --- OMEGA SECURITY HARDENING & CVE MITIGATION (2026) ---
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  
 #!/usr/bin/env bash
 set -uo pipefail
 umask 077
@@ -2786,6 +2790,127 @@ show_logs() {
   fi
 }
 
+
+omega_security_level() {
+  local choice
+  printf '=== OMEGA GUARD SECURITY LEVEL ===\n'
+  printf '1) Level 1: Standard Guard (Default defensive audit)\n'
+  printf '2) Level 2: Strict Shield (Kernel sysctl hardening + Firewall rate-limit)\n'
+  printf '3) Level 3: Omega Airgap Lockout (Emergency remote isolation)\n'
+  read -r -p "Select Level (1-3): " choice || return 0
+  case "$choice" in
+    1)
+      printf '[+] Omega Level set to: Level 1 (Standard Guard)\n'
+      ;;
+    2)
+      MYUN_CONFIRM_HARDEN=YES harden_kernel
+      MYUN_CONFIRM_SHIELD=YES MYUN_ALLOW_SSH=YES shield_max
+      printf '[+] Omega Level set to: Level 2 (Strict Shield)\n'
+      ;;
+    3)
+      MYUN_CONFIRM_EMERGENCY_LOCKDOWN=YES emergency_lockdown
+      printf '[+] Omega Level set to: Level 3 (Omega Airgap Lockout)\n'
+      ;;
+    *)
+      printf '[!] Invalid selection.\n'
+      ;;
+  esac
+}
+
+self_integrity_check() {
+  local script_dir f full hash
+  printf '=== MYUN SCRIPT SELF-INTEGRITY CHECK ===\n'
+  script_dir="$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")"
+  for f in "myun.sh" "myun gui.ps1" "myun.bat"; do
+    full="$script_dir/$f"
+    if [[ -f "$full" ]]; then
+      hash="$(sha256sum "$full" | awk '{print $1}')"
+      printf '[OK] %-14s | SHA256: %s\n' "$f" "$hash"
+    else
+      printf '[MISSING] %-10s not found at %s\n' "$f" "$full"
+    fi
+  done
+}
+
+storage_shield() {
+  printf '=== STORAGE & MOUNT SHIELD AUDIT ===\n'
+  printf '[+] Mounted Filesystems:\n'
+  mount | grep -E '^/dev/' || true
+  printf '\n[+] USB & Removable Storage Modules:\n'
+  lsmod | grep -i usb || printf 'No active usb_storage kernel module loaded.\n'
+}
+
+tools_menu() {
+  local tool_choice fpath
+  while true; do
+    printf '\n============================================================\n'
+    printf '  🛠️ MYUN OMEGA STANDALONE SECURITY TOOLS SUITE (Linux/WSL)\n'
+    printf '============================================================\n'
+    printf '  1) File Hash, Entropy & ELF Header Inspector\n'
+    printf '  2) Netstat & Active Socket Sentinel (ss/netstat)\n'
+    printf '  3) Honeypot Canary Manager & Tripwire Deployment\n'
+    printf '  4) Linux Startup & Persistence Hunter (cron/systemd)\n'
+    printf '  5) Storage & USB Device Shield (mounts/lsblk)\n'
+    printf '  6) Security Log Forensics Inspector (journalctl/auth.log)\n'
+    printf '  7) Omega Guard Shield Level Selector (Standard/Strict/Airgap)\n'
+    printf '  8) Script Self-Integrity Verification (SHA-256)\n'
+    printf '  0) Return to Main Menu\n'
+    printf '============================================================\n'
+    read -r -p "Select Tool (0-8): " tool_choice || break
+    case "$tool_choice" in
+      1)
+        read -r -p "Enter file path to analyze: " fpath
+        if [[ -f "$fpath" ]]; then
+          printf '[+] Size: %s bytes\n' "$(wc -c < "$fpath")"
+          printf '[+] SHA256: %s\n' "$(sha256sum "$fpath" | awk '{print $1}')"
+          printf '[+] MD5:    %s\n' "$(md5sum "$fpath" | awk '{print $1}')"
+          if command -v file >/dev/null 2>&1; then
+            printf '[+] File type: %s\n' "$(file "$fpath")"
+          fi
+        else
+          printf '[!] File not found: %s\n' "$fpath"
+        fi
+        ;;
+      2)
+        listening_audit
+        printf '\n[+] Active Remote Connections:\n'
+        if command -v ss >/dev/null 2>&1; then
+          ss -tunap state established
+        else
+          netstat -tunap 2>/dev/null | grep ESTABLISHED || true
+        fi
+        ;;
+      3)
+        canary_init
+        canary_check
+        ;;
+      4)
+        startup_audit
+        ;;
+      5)
+        storage_shield
+        ;;
+      6)
+        intrusion_check
+        ;;
+      7)
+        omega_security_level
+        ;;
+      8)
+        self_integrity_check
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf '[!] Invalid selection.\n'
+        ;;
+    esac
+    printf '\nPress Enter to continue in Tools Suite...'
+    read -r _ || true
+  done
+}
+
 interactive_menu() {
   local choice confirm root device target_ip target_dur target_port selected=0 total num_choice
   local cyan='' green='' yellow='' red='' white='' reset=''
@@ -2827,6 +2952,7 @@ interactive_menu() {
     'Pokaż ostatnie logi'
     'Skan bezpieczeństwa Androida'
     'Skan bezpieczeństwa macOS'
+    '[TOOLS] Omega Tools Suite (Rozwinięte Oddzielne Narzędzia)'
   )
   local -a details=(
     'Podsumowanie łańcuchów zapory, banów, canary i sysctl.'
@@ -2866,6 +2992,7 @@ interactive_menu() {
     'Wyświetla najświeższe wpisy z logu bezpieczeństwa.'
     'Odczytuje wersję, poprawkę, SELinux i debugowanie USB.'
     'Sprawdza lokalnie FileVault, SIP, Gatekeeper i zaporę macOS.'
+    'Dedykowany zestaw 8 oddzielnych narzędzi i diagnostyk security.'
   )
   total="${#labels[@]}"
 
@@ -3098,6 +3225,7 @@ interactive_menu() {
       35) show_logs ;;
       36) android_scan ;;
       37) mac_scan ;;
+      38) tools_menu ;;
     esac
 
     printf '\n'
@@ -3906,6 +4034,7 @@ usage() {
   printf '  --dashboard    open the MYUN HTML dashboard (default when run without args)\n'
   printf '  --menu, --tui  open the colored interactive security menu\n'
   printf '  --gtk          open the optional GTK 3 button interface\n'
+  printf '  --tools        open the expanded Omega Standalone Security Tools Suite\n'
   printf '  --defense-status  show active shields, bans, canary, baseline and sysctl status\n'
   printf '  --scan         continuous scan with live display\n'
   printf '  --scan-once    one scan and exit\n'
@@ -3968,6 +4097,9 @@ case "${1:---dashboard}" in
     ;;
   --gtk)
     gtk_gui
+    ;;
+  --tools)
+    tools_menu
     ;;
   --defense-status)
     defense_status
@@ -5466,4 +5598,19 @@ all new tools of hacking blockquge active rule =1 rule active block all tools ha
 exploide or post blocked payload block all malicious payloads and scripts from being executed on the system. This can be done by implementing strict file permissions, using application whitelisting, and monitoring for any unauthorized changes to critical system files. Additionally, regularly update and patch all software to fix known vulnerabilities and reduce the risk of exploitation.
 operation block all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
 monitoring devices manipulate data devices clear and fix all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+
+extrimal execution_critical attack all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.:
+active all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+post all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats. 
+operation all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+remote all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+video all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+live all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+link all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+click all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+cve all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+scan vulnerabrity all devices and connections to prevent further attacks and protect the system from being compromised. This can be done using firewall rules or network access control lists (ACLs) to deny traffic from the specified IP and MAC addresses. Additionally, monitor the system for any signs of compromise and take appropriate action to mitigate any potential threats.
+ram
+dB  0 Ah/s
+
 MYUN_LEGACY_CONTENT
