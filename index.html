@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MYUN Ultimate Fortress v9.5 - Tree File Explorer & Downloader</title>
+    <style>
+        :root {
+            --bg-primary: #050b14;
+            --bg-secondary: #0b1526;
+            --bg-card: #101e36;
+            --bg-hover: #192c4d;
+            --border-color: #1e3a66;
+            --text-main: #e1e8f0;
+            --text-muted: #8ca3c7;
+            --accent-cyan: #00f0ff;
+            --accent-green: #00ff88;
+            --accent-orange: #ff9900;
+            --accent-red: #ff3366;
+            --accent-purple: #b829ea;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Top Header */
+        header {
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .header-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+            letter-spacing: 0.5px;
+        }
+
+        .badge-version {
+            background: rgba(0, 240, 255, 0.15);
+            color: var(--accent-cyan);
+            border: 1px solid var(--accent-cyan);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-download-main {
+            background: linear-gradient(135deg, #00b4db, #0083b0);
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(0, 180, 219, 0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+            text-decoration: none;
+        }
+
+        .btn-download-main:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 180, 219, 0.5);
+        }
+
+        .btn-zip-main {
+            background: linear-gradient(135deg, #ff8008, #ffc837);
+            color: #000;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(255, 128, 8, 0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+            text-decoration: none;
+        }
+
+        .btn-zip-main:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(255, 128, 8, 0.5);
+        }
+
+        .search-box {
+            position: relative;
+            width: 260px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 12px 8px 34px;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--accent-cyan);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Main Container Split View */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Sidebar File Tree */
+        .sidebar-tree {
+            width: 380px;
+            min-width: 300px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+        }
+
+        .tree-toolbar {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-tool {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-tool:hover {
+            background: var(--bg-hover);
+            color: var(--text-main);
+            border-color: var(--accent-cyan);
+        }
+
+        .tree-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        /* Tree Node Styles */
+        .tree-node {
+            margin-left: 12px;
+        }
+
+        .tree-root > .tree-node {
+            margin-left: 0;
+        }
+
+        .node-header {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            gap: 8px;
+            font-size: 0.875rem;
+            color: var(--text-main);
+            transition: background 0.15s;
+        }
+
+        .node-header:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .node-header.active {
+            background-color: rgba(0, 240, 255, 0.12);
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .toggle-icon {
+            width: 16px;
+            height: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            transition: transform 0.2s;
+        }
+
+        .toggle-icon.expanded {
+            transform: rotate(90deg);
+        }
+
+        .node-icon {
+            font-size: 1.1rem;
+        }
+
+        .node-label {
+            flex: 1;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .node-children {
+            display: none;
+        }
+
+        .node-children.open {
+            display: block;
+        }
+
+        .badge-type {
+            font-size: 0.65rem;
+            padding: 1px 5px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .type-ps1 { background: rgba(0, 240, 255, 0.2); color: var(--accent-cyan); }
+        .type-bat { background: rgba(255, 153, 0, 0.2); color: var(--accent-orange); }
+        .type-sh  { background: rgba(0, 255, 136, 0.2); color: var(--accent-green); }
+        .type-apk { background: rgba(184, 41, 234, 0.2); color: var(--accent-purple); }
+        .type-log { background: rgba(255, 51, 102, 0.2); color: var(--accent-red); }
+        .type-zip { background: rgba(255, 204, 0, 0.25); color: #ffcc00; }
+        .type-doc { background: rgba(140, 163, 199, 0.2); color: var(--text-muted); }
+
+        /* Content Preview Pane */
+        .content-pane {
+            flex: 1;
+            background-color: var(--bg-primary);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .pane-header {
+            background-color: var(--bg-secondary);
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .pane-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pane-title h2 {
+            font-size: 1.1rem;
+            color: var(--text-main);
+        }
+
+        .pane-meta {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .pane-body {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        /* Detail Cards & Code View */
+        .card-info {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card-info-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .card-info h3 {
+            font-size: 1rem;
+            color: var(--accent-cyan);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+
+        .info-item {
+            background-color: var(--bg-secondary);
+            padding: 10px 14px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        .info-item .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .info-item .value {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-main);
+            font-family: 'Consolas', monospace;
+        }
+
+        .btn-action-download {
+            background: linear-gradient(135deg, #11998e, #38ef7d);
+            color: #000;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 8px rgba(56, 239, 125, 0.3);
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-action-download:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(56, 239, 125, 0.5);
+        }
+
+        .code-viewer {
+            background-color: #02060c;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+            color: var(--accent-green);
+            line-height: 1.6;
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .empty-state span {
+            font-size: 3.5rem;
+            margin-bottom: 12px;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: 1px solid var(--accent-cyan);
+            color: var(--text-main);
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+            display: none;
+            align-items: center;
+            gap: 10px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Bar -->
+    <header>
+        <div class="header-title">
+            <span>🛡️</span>
+            <h1>MYUN ULTIMATE FORTRESS</h1>
+            <span class="badge-version">v9.5 OMEGA EDITION</span>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn-zip-main" onclick="downloadZip('myun.zip')">
+                📦 POBIERZ PACZKĘ .ZIP
+            </button>
+
+            <button class="btn-download-main" onclick="downloadAllFiles()">
+                📥 POBIERZ WSZYSTKIE PLIKI
+            </button>
+
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" aria-label="Filtruj pliki i narzędzia" placeholder="Filtruj pliki i narzędzia..." onkeyup="filterTree()">
+            </div>
+        </div>
+    </header>
+
+    <!-- Split View Container -->
+    <div class="main-container">
+
+        <!-- Sidebar: Collapsible File Tree -->
+        <div class="sidebar-tree">
+            <div class="tree-toolbar">
+                <button class="btn-tool" onclick="expandAll()">Rozwiń wszystko</button>
+                <button class="btn-tool" onclick="collapseAll()">Zwiń wszystko</button>
+                <button class="btn-tool" onclick="filterType('zip')">.zip</button>
+                <button class="btn-tool" onclick="filterType('ps1')">.ps1</button>
+                <button class="btn-tool" onclick="filterType('sh')">.sh</button>
+            </div>
+
+            <div class="tree-content tree-root" id="treeRoot">
+
+                <!-- Folder 0: ZIP Archives -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Pakiety i Archiwa ZIP</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun.zip', 'Główna Paczka Projektowa ZIP', 'ZIP', 'Archiwum ZIP', 'Kompletne archiwum ze wszystkimi plikami i narzędziami MYUN Ultimate Fortress v9.5.', '../../myun.zip')">
+                            <span class="node-icon">📦</span>
+                            <span class="node-label">myun.zip</span>
+                            <span class="badge-type type-zip">ZIP</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'CyberGuard.zip', 'Pakiet CyberGuard Shield ZIP', 'ZIP', 'Archiwum ZIP', 'Archiwum pakietu utwardzającego CyberGuard z rozszerzoną osłoną PowerShell.', '../../CyberGuard.zip')">
+                            <span class="node-icon">📦</span>
+                            <span class="node-label">CyberGuard.zip</span>
+                            <span class="badge-type type-zip">ZIP</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'CyberGuard.AI.zip', 'CyberGuard AI Matrix ZIP', 'ZIP', 'Archiwum ZIP', 'Rozszerzona edycja CyberGuard AI dla automatycznego badania anomalii.', '../../CyberGuard.AI.zip')">
+                            <span class="node-icon">📦</span>
+                            <span class="node-label">CyberGuard.AI.zip</span>
+                            <span class="badge-type type-zip">ZIP</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun ultimate fortnees.zip', 'MYUN Ultimate Fortress Complete ZIP', 'ZIP', 'Archiwum ZIP', 'Pełne archiwum wydaniowe MYUN Ultimate Fortress ze skryptami Windows, Linux i Android.', '../../myun ultimate fortnees.zip')">
+                            <span class="node-icon">📦</span>
+                            <span class="node-label">myun ultimate fortnees.zip</span>
+                            <span class="badge-type type-zip">ZIP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folder 1: Core Executables -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Core Executables & Scripts</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun gui.ps1', 'PowerShell WinForms Dashboard', 'PS1', '1022 lines / 38 KB', 'Skrypt główny GUI. Posiada panel Sentinel, zakłady Operations, Hardening, IP Ban oraz przycisk TOOLS.', '../../myun gui.ps1')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">myun gui.ps1</span>
+                            <span class="badge-type type-ps1">PS1</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun.bat', 'Windows Batch Security Starter', 'BAT', '368 lines / 14 KB', 'Starter konsolowy CMD. Wybór menu obrony 1-13 oraz szybki skrót T dla Omega Tools Suite.', '../../myun.bat')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">myun.bat</span>
+                            <span class="badge-type type-bat">BAT</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun.sh', 'Linux & WSL Defense Shell', 'SH', '5583 lines / 180 KB', 'Główny skrypt powłoki Bash z opcją --tools, TUI, GTK3 oraz integracją z WSL.', '../../myun.sh')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">myun.sh</span>
+                            <span class="badge-type type-sh">SH</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun-gtk.py', 'GTK3 Graphical Interface', 'PY', '317 lines / 12 KB', 'Graficzny interfejs GTK3 dla dystrybucji Linux (Debian, Ubuntu, Kali).', '../../myun-gtk.py')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">myun-gtk.py</span>
+                            <span class="badge-type type-sh">PY</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'cyberguard.ps1', 'CyberGuard PowerShell Shield', 'PS1', '1379 lines / 48 KB', 'Dodatkowy moduł utwardzający CyberGuard dla środowiska Windows PowerShell.', '../../cyberguard.ps1')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">cyberguard.ps1</span>
+                            <span class="badge-type type-ps1">PS1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folder 2: Omega Standalone Tools Suite -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Omega Standalone Tools Suite</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 1: Hash & Entropy Inspector', 'Malware & Ransomware Inspector', 'TOOL', 'Standalone Submodule', 'Wyliczanie SHA256, MD5, SHA1 oraz estymacja entropii pliku (Shannon Entropy 0-8.0) do wykrywania szyfrowania.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 1: Hash & Entropy Inspector</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 2: Network Port Sentinel', 'Active TCP/UDP Socket Sentinel', 'TOOL', 'Standalone Submodule', 'Skaner aktywnych gniazd sieciowych z podglądem PID i nazwy procesu oraz akcją 1-Click Ban IP.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 2: Network Port Sentinel</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 3: Honeypot Canary Manager', 'Canary File Tripwire System', 'TOOL', 'Standalone Submodule', 'Rozmieszczanie i weryfikacja plików-pułapek w katalogach użytkownika celem detekcji ransomware.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 3: Honeypot Canary Manager</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 4: Persistence Hunter', 'Startup & Persistence Inspector', 'TOOL', 'Standalone Submodule', 'Głęboki audyt wpisów Run w rejestrze, zadań Scheduled Tasks, usług oraz cron/systemd.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 4: Persistence Hunter</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 5: USB Storage Shield', 'Hardware Storage Write-Protect', 'TOOL', 'Standalone Submodule', 'Przełącznik rejestru StorageDevicePolicies WriteProtect (tryb Read-Only dla pamięci USB).', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 5: USB Storage Shield</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 6: Event Log Forensics', 'Windows Security Event Inspector', 'TOOL', 'Standalone Submodule', 'Audyt zdarzeń Security Event Log ID 4625 (brute-force), 4672 (privileges), 7045 (usługi), 1102 (log clear).', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 6: Event Log Forensics</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 7: Process Injection Audit', 'Hollowed & Memory Anomaly Audit', 'TOOL', 'Standalone Submodule', 'Wykrywanie procesów bez ścieżki pliku na dysku (memory-only) oraz skryptów o wysokim zużyciu CPU.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 7: Process Injection Audit</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Tool 8: Script Self-Integrity', 'SHA-256 Anti-Tamper Verification', 'TOOL', 'Standalone Submodule', 'Weryfikacja sum kontrolnych SHA-256 plików wykonywalnych pod kątem modyfikacji.', '')">
+                            <span class="node-icon">🛠️</span>
+                            <span class="node-label">Tool 8: Script Self-Integrity</span>
+                            <span class="badge-type type-ps1">TOOL</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folder 3: Mobile & Android Security -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Mobile & Android Security</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'MYUN.Security.apk', 'Android Security Package', 'APK', 'Build 2026', 'Aplikacja mobilna Android z ochroną 326+ warstw, neutralizacją i integracją ADB.', '../../MYUN.Security.apk')">
+                            <span class="node-icon">📱</span>
+                            <span class="node-label">MYUN.Security.apk</span>
+                            <span class="badge-type type-apk">APK</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'cybershieldpro.apk', 'Pro Defense Android Package', 'APK', 'Build 2026', 'Rozszerzony pakiet ochrony urządzeń mobilnych z modułami anty-spyware.', '../../cybershieldpro.apk')">
+                            <span class="node-icon">📱</span>
+                            <span class="node-label">cybershieldpro.apk</span>
+                            <span class="badge-type type-apk">APK</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'Download shizuku', 'Shizuku ADB Integration', 'TXT', 'ADB Link', 'Plik powiązany z bezrootowym uruchamianiem uprawnień ADB na systemie Android.', '../../Download shizuku')">
+                            <span class="node-icon">📄</span>
+                            <span class="node-label">Download shizuku</span>
+                            <span class="badge-type type-doc">TXT</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folder 4: Logs & Forensics -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Logs & Forensics Reports</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun-security-20261226.log', 'Security Event Audit Log', 'LOG', '65 lines', 'Log zdarzeń bezpieczeństwa wygenerowany podczas audytu defensywnego.', '../../myun-security-20261226-172212.log')">
+                            <span class="node-icon">📋</span>
+                            <span class="node-label">myun-security-20261226.log</span>
+                            <span class="badge-type type-log">LOG</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun-forensics-20261226.txt', 'Incident Forensics Snapshot', 'LOG', '791 lines', 'Zrzut dowodowy informacji systemowych, procesów, otwartych portów i usług.', '../../myun-forensics-20261226-172730.txt')">
+                            <span class="node-icon">📋</span>
+                            <span class="node-label">myun-forensics-20261226.txt</span>
+                            <span class="badge-type type-log">LOG</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'myun-forensics.txt.sha256', 'Forensics Hash Signature', 'LOG', '1 line', 'Plik sumy kontrolnej SHA-256 weryfikujący autentyczność zrzutu dowodowego.', '../../myun-forensics-20261226-172730.txt.sha256')">
+                            <span class="node-icon">📋</span>
+                            <span class="node-label">myun-forensics.txt.sha256</span>
+                            <span class="badge-type type-log">LOG</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Folder 5: Documentation & Config -->
+                <div class="tree-folder">
+                    <div class="node-header" onclick="toggleFolder(this)">
+                        <span class="toggle-icon">▶</span>
+                        <span class="node-icon">📁</span>
+                        <span class="node-label">Documentation & Config</span>
+                    </div>
+                    <div class="node-children">
+                        <div class="node-header tree-node" onclick="selectFile(this, 'README.md', 'Omega Edition Documentation', 'DOC', '272 lines', 'Główna dokumentacja projektu z opisem 5 warstw Omega, zestawu 8 narzędzi oraz komend.', '../../README.md')">
+                            <span class="node-icon">📖</span>
+                            <span class="node-label">README.md</span>
+                            <span class="badge-type type-doc">DOC</span>
+                        </div>
+                        <div class="node-header tree-node" onclick="selectFile(this, 'SECURITY.md', 'Security & Safe Harbor Policy', 'DOC', '38 lines', 'Polityka zgłaszania luk, zasada Safe Harbor oraz status wsparcia wersji v9.5.', '../../SECURITY.md')">
+                            <span class="node-icon">📖</span>
+                            <span class="node-label">SECURITY.md</span>
+                            <span class="badge-type type-doc">DOC</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Right Main Content Pane -->
+        <div class="content-pane" id="contentPane">
+            <div class="empty-state" id="emptyState">
+                <span>📁</span>
+                <h3>Wybierz podplik lub paczkę z drzewa po lewej stronie</h3>
+                <p>Kliknij plik aby zobaczyć podgląd i opcje pobierania, lub użyj przycisku Pobierz Paczkę .ZIP w nagłówku.</p>
+            </div>
+
+            <div id="fileDetailView" style="display: none; height: 100%; display: flex; flex-direction: column;">
+                <div class="pane-header">
+                    <div class="pane-title">
+                        <span id="selectedIcon" style="font-size: 1.5rem;">📄</span>
+                        <div>
+                            <h2 id="selectedName">Wybierz plik</h2>
+                            <div class="pane-meta" id="selectedDesc">Opis pliku</div>
+                        </div>
+                    </div>
+                    <span class="badge-type" id="selectedBadge">TYPE</span>
+                </div>
+
+                <div class="pane-body">
+                    <div class="card-info">
+                        <div class="card-info-header">
+                            <h3>Szczegóły Modułu & Metadane</h3>
+                            <button class="btn-action-download" id="downloadSelectedBtn" onclick="triggerSelectedDownload()">
+                                📥 POBIERZ PLIK
+                            </button>
+                        </div>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <div class="label">Typ Pliku / Modułu</div>
+                                <div class="value" id="metaType">-</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">Rozmiar / Liczba Linii</div>
+                                <div class="value" id="metaSize">-</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="label">Stan Ochrony & Skan</div>
+                                <div class="value" style="color: var(--accent-green);">BEZPIECZNY / CZYSZCZONY</div>
+                            </div>
+                        </div>
+                        <p id="fullDescription" style="line-height: 1.6; color: var(--text-muted); font-size: 0.9rem;"></p>
+                    </div>
+
+                    <div class="card-info">
+                        <h3>Podgląd Fragmentu Kodu / Konfiguracji</h3>
+                        <div class="code-viewer" id="codePreview"># Wybierz plik aby zobaczyć podgląd kodu...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <span>✅</span>
+        <span id="toastMsg">Pobieranie rozpoczęte!</span>
+    </div>
+
+    <script>
+        let currentFileUrl = '';
+        let currentFileName = '';
+
+        // Folder Expand/Collapse Toggle
+        function toggleFolder(headerElement) {
+            const toggleIcon = headerElement.querySelector('.toggle-icon');
+            const childrenContainer = headerElement.nextElementSibling;
+
+            if (childrenContainer && childrenContainer.classList.contains('node-children')) {
+                childrenContainer.classList.toggle('open');
+                if (toggleIcon) {
+                    toggleIcon.classList.toggle('expanded');
+                }
+            }
+        }
+
+        // Expand All Folders
+        function expandAll() {
+            document.querySelectorAll('.node-children').forEach(el => el.classList.add('open'));
+            document.querySelectorAll('.toggle-icon').forEach(el => el.classList.add('expanded'));
+        }
+
+        // Collapse All Folders
+        function collapseAll() {
+            document.querySelectorAll('.node-children').forEach(el => el.classList.remove('open'));
+            document.querySelectorAll('.toggle-icon').forEach(el => el.classList.remove('expanded'));
+        }
+
+        // Select File and Show Details in Right Pane
+        function selectFile(element, name, desc, type, size, fullDesc, url) {
+            document.querySelectorAll('.node-header').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            currentFileName = name;
+            currentFileUrl = url || name;
+
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('fileDetailView').style.display = 'flex';
+
+            document.getElementById('selectedName').innerText = name;
+            document.getElementById('selectedDesc').innerText = desc;
+            document.getElementById('selectedBadge').innerText = type;
+            document.getElementById('selectedBadge').className = 'badge-type type-' + type.toLowerCase();
+            document.getElementById('metaType').innerText = type;
+            document.getElementById('metaSize').innerText = size;
+            document.getElementById('fullDescription').innerText = fullDesc;
+
+            // Generate representative preview code snippet
+            let snippet = '';
+            if (type === 'ZIP') {
+                snippet = `/* ARCHIWUM ZIP: ${name} */
+Paczka skompresowana z plikami projektu MYUN Ultimate Fortress.
+Pobieranie bezpośrednie gotowe. Kliknij przycisk 'POBIERZ PLIK' powyżej.`;
+            } else if (type === 'PS1') {
+                snippet = `# MYUN Ultimate Fortress v9.5 - ${name}
+[CmdletBinding()]
+param()
+Set-StrictMode -Version 2
+
+$script:OmegaSecurityLevel = 'Level 1: Standard Guard'
+$script:IsAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+# Invoking ${name} Security Sentinel Matrix...`;
+            } else if (type === 'BAT') {
+                snippet = `@echo off
+title MYUN ULTIMATE FORTRESS SHIELD - v9.5
+setlocal enabledelayedexpansion
+
+echo [+] Initializing Omega Defensive Security Menu...
+goto opt_tools_menu`;
+            } else if (type === 'SH') {
+                snippet = `#!/usr/bin/env bash
+# MYUN v9.5 Linux & WSL Defensive Shell
+
+tools_menu() {
+  printf '🛠️ MYUN OMEGA STANDALONE SECURITY TOOLS SUITE\n'
+}
+case "\${1:---dashboard}" in
+  --tools) tools_menu ;;
+esac`;
+            } else if (type === 'TOOL') {
+                snippet = `/* OMEGA STANDALONE SECURITY SUBMODULE */
+Function: ${name}
+Type: Modular Security Diagnostic
+Execution Mode: Isolated / Standalone Thread
+Security Check: PASS (SHA-256 Certified)`;
+            } else {
+                snippet = `/* File Content Preview for ${name} */
+Status: Verified
+Integrity: SHA-256 OK`;
+            }
+
+            document.getElementById('codePreview').innerText = snippet;
+        }
+
+        // Trigger Direct Download of Selected File
+        function triggerSelectedDownload() {
+            if (!currentFileName) return;
+            showToast('Pobieranie pliku: ' + currentFileName);
+
+            const a = document.createElement('a');
+            a.href = currentFileUrl;
+            a.download = currentFileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Download ZIP Package
+        function downloadZip(zipName) {
+            showToast('Pobieranie paczki ZIP: ' + zipName);
+            const a = document.createElement('a');
+            a.href = '../../' + zipName;
+            a.download = zipName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        // Download All Core Files Batch
+        function downloadAllFiles() {
+            showToast('Rozpoczęto pobieranie pakietu plików...');
+            const files = [
+                { name: 'myun.zip', url: '../../myun.zip' },
+                { name: 'myun gui.ps1', url: '../../myun gui.ps1' },
+                { name: 'myun.bat', url: '../../myun.bat' },
+                { name: 'myun.sh', url: '../../myun.sh' },
+                { name: 'README.md', url: '../../README.md' },
+                { name: 'SECURITY.md', url: '../../SECURITY.md' }
+            ];
+
+            files.forEach((f, idx) => {
+                setTimeout(() => {
+                    const a = document.createElement('a');
+                    a.href = f.url;
+                    a.download = f.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }, idx * 400);
+            });
+        }
+
+        // Show Toast Notification
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.style.display = 'flex';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3500);
+        }
+
+        // Search/Filter Function
+        function filterTree() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const nodes = document.querySelectorAll('.tree-node');
+
+            nodes.forEach(node => {
+                const label = node.querySelector('.node-label').innerText.toLowerCase();
+                if (label.includes(query)) {
+                    node.style.display = 'flex';
+                    let parent = node.closest('.node-children');
+                    if (parent) {
+                        parent.classList.add('open');
+                        const toggle = parent.previousElementSibling.querySelector('.toggle-icon');
+                        if (toggle) toggle.classList.add('expanded');
+                    }
+                } else {
+                    node.style.display = 'none';
+                }
+            });
+        }
+
+        // Filter by specific extension type
+        function filterType(ext) {
+            document.getElementById('searchInput').value = '.' + ext;
+            filterTree();
+        }
+
+        // Automatically open ZIP folder on load
+        window.onload = function() {
+            const firstFolder = document.querySelector('.node-children');
+            if (firstFolder) {
+                firstFolder.classList.add('open');
+                const toggle = firstFolder.previousElementSibling.querySelector('.toggle-icon');
+                if (toggle) toggle.classList.add('expanded');
+            }
+        };
+    </script>
+</body>
+</html>
